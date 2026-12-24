@@ -30,7 +30,7 @@ LEVELS = {
     "FOURTH_QUARTILE": "#ffffff",
 }
 SANS = "'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif"
-LIGHT = "'Segoe UI Light', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+SERIF = "Georgia, 'Times New Roman', serif"
 
 BAT = (
     "M0 0 C3 -3 7 -4 10 -1 C11 -3 12 -3 13 -1 C16 -4 20 -3 23 0 "
@@ -106,7 +106,7 @@ def frame(width, height, title):
         '<rect x="0.5" y="0.5" width="%d" height="%d" fill="%s" stroke="%s"/>%s'
         '<path d="%s" transform="translate(24 32)" fill="%s"/>'
         '<text x="56" y="36" fill="%s" font-family="%s" font-size="12" '
-        'letter-spacing="4" font-weight="600">%s</text>'
+        'letter-spacing="3" font-weight="600">%s</text>'
         % (width - 1, height - 1, PANEL, BORDER, corners(width, height, 0.5, 12),
            BAT, ACCENT, ACCENT, SANS, escape(title.upper()))
     )
@@ -190,8 +190,8 @@ def banner():
     parts.append('<path class="rain" d="%s" stroke="#fff" stroke-width="0.7" opacity="0.2"/>' % " ".join(drops))
 
     parts.append(
-        '<text x="78" y="140" fill="%s" font-family="%s" font-size="68" font-weight="300" '
-        'letter-spacing="24">WILIAN</text>' % (TEXT, LIGHT)
+        '<text x="78" y="140" fill="%s" font-family="%s" font-size="62" '
+        'letter-spacing="16">WILIAN</text>' % (TEXT, SERIF)
     )
     parts.append('<path d="M82 166 H200 M242 166 H360" stroke="#777"/>')
     parts.append('<path d="%s" transform="translate(208 165) scale(1.13)" fill="%s"/>' % (BAT, ACCENT))
@@ -259,8 +259,8 @@ def stats_card(user, days):
         if unit:
             suffix = '<tspan dx="6" fill="%s" font-family="%s" font-size="12">%s</tspan>' % (MUTED, SANS, unit)
         parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="30" font-weight="300">%s%s</text>'
-            % (x, y, TEXT, LIGHT, escape(str(value)), suffix)
+            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="28">%s%s</text>'
+            % (x, y, TEXT, SERIF, escape(str(value)), suffix)
         )
         parts.append(
             '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2">%s</text>'
