@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" width="100%" alt="Wilian, web developer">
+  <img src="assets/banner.svg" width="100%" alt="Wilian, full-stack developer">
 </p>
 
 <p align="center">

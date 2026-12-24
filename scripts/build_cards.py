@@ -173,7 +173,7 @@ def banner():
     parts.append('<line x1="83" y1="150" x2="240" y2="150" stroke="%s" stroke-width="1.5"/>' % GOLD)
     parts.append(
         '<text x="82" y="180" fill="%s" font-family="%s" font-size="13" letter-spacing="4">'
-        "WEB DEVELOPER  \u00b7  SECURITY-MINDED</text>" % (MUTED, SANS)
+        "FULL-STACK DEVELOPER  \u00b7  SECURE BY DESIGN</text>" % (MUTED, SANS)
     )
     # Thin frame with gold corners.
     parts.append('<rect x="14.5" y="14.5" width="%d" height="%d" fill="none" stroke="#1c1f25"/>' % (w - 29, h - 29))
@@ -182,7 +182,7 @@ def banner():
             '<path d="M%d %d L%d %d M%d %d L%d %d" stroke="%s" stroke-width="1.5"/>'
             % (cx, cy, cx + 22 * dx, cy, cx, cy, cx, cy + 22 * dy, GOLD)
         )
-    return svg(w, h, "\n".join(parts), "Wilian, web developer")
+    return svg(w, h, "\n".join(parts), "Wilian, full-stack developer")
 
 
 def divider():
@@ -218,27 +218,35 @@ def stats_card(user, days):
     repos = [r for r in user["repositories"]["nodes"] if not r["isFork"]]
     current, longest = streaks(days)
     items = [
-        ("Contributions, last year", c["contributionCalendar"]["totalContributions"]),
-        ("Commits", c["totalCommitContributions"] + c["restrictedContributionsCount"]),
-        ("Active days, last year", sum(1 for d in days if d["contributionCount"])),
-        ("Public repositories", len(repos)),
-        ("Current streak", "%d days" % current),
-        ("Longest streak", "%d days" % longest),
+        ("Contributions", c["contributionCalendar"]["totalContributions"], ""),
+        ("Commits", c["totalCommitContributions"] + c["restrictedContributionsCount"], ""),
+        ("Active days", sum(1 for d in days if d["contributionCount"]), ""),
+        ("Current streak", current, "day" if current == 1 else "days"),
+        ("Longest streak", longest, "day" if longest == 1 else "days"),
+        ("Public repos", len(repos), ""),
     ]
     w, h = 495, 195
-    parts = [frame(w, h, "Overview")]
-    for i, (label, value) in enumerate(items):
-        col, row = i % 2, i // 2
-        x = 24 + col * 236
-        y = 88 + row * 38
-        parts.append('<rect x="%d" y="%d" width="4" height="4" fill="%s"/>' % (x, y - 8, GOLD))
+    parts = [frame(w, h, "At a glance")]
+    parts.append(
+        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="11" text-anchor="end">Last 12 months</text>'
+        % (w - 24, MUTED, SANS)
+    )
+    parts.append('<line x1="24" y1="123" x2="%d" y2="123" stroke="%s"/>' % (w - 24, BORDER))
+    for i, (label, value, unit) in enumerate(items):
+        x = 24 + (i % 3) * 156
+        y = 92 + (i // 3) * 66
+        if i % 3:
+            parts.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s"/>' % (x - 16, y - 22, x - 16, y + 18, BORDER))
+        suffix = ""
+        if unit:
+            suffix = '<tspan dx="6" fill="%s" font-family="%s" font-size="12">%s</tspan>' % (MUTED, SANS, unit)
         parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="12">%s</text>'
-            % (x + 12, y - 2, MUTED, SANS, escape(label))
+            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="28">%s%s</text>'
+            % (x, y, GOLD_SOFT if i == 0 else TEXT, SERIF, escape(str(value)), suffix)
         )
         parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="17" font-weight="600">%s</text>'
-            % (x + 12, y + 18, TEXT, SANS, escape(str(value)))
+            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2">%s</text>'
+            % (x, y + 18, MUTED, SANS, escape(label.upper()))
         )
     return svg(w, h, "\n".join(parts), "GitHub overview")
 

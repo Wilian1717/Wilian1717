@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Wilian, web developer">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Wilian, full-stack developer">
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06070a"/><stop offset="1" stop-color="#111318"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#f3ecd6" stop-opacity="0.22"/><stop offset="1" stop-color="#f3ecd6" stop-opacity="0"/></radialGradient><linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d4a72c" stop-opacity="0.22"/><stop offset="1" stop-color="#d4a72c" stop-opacity="0"/></linearGradient></defs>
 <style>.beam{transform-origin:905px 300px;animation:sweep 14s ease-in-out infinite}@keyframes sweep{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}}.lit{animation:lit 6s ease-in-out infinite}@keyframes lit{0%,100%{opacity:.55}50%{opacity:.15}}</style>
 <rect width="1200" height="300" fill="url(#sky)"/>
@@ -155,7 +155,7 @@
 <rect x="1207" y="275" width="3" height="4" fill="#d4a72c" opacity="0.41"/>
 <text x="80" y="128" fill="#ece9e1" font-family="Georgia, 'Times New Roman', serif" font-size="62" letter-spacing="16">WILIAN</text>
 <line x1="83" y1="150" x2="240" y2="150" stroke="#d4a72c" stroke-width="1.5"/>
-<text x="82" y="180" fill="#8d919a" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" letter-spacing="4">WEB DEVELOPER  ·  SECURITY-MINDED</text>
+<text x="82" y="180" fill="#8d919a" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" letter-spacing="4">FULL-STACK DEVELOPER  ·  SECURE BY DESIGN</text>
 <rect x="14.5" y="14.5" width="1171" height="271" fill="none" stroke="#1c1f25"/>
 <path d="M14 14 L36 14 M14 14 L14 36" stroke="#d4a72c" stroke-width="1.5"/>
 <path d="M1186 14 L1164 14 M1186 14 L1186 36" stroke="#d4a72c" stroke-width="1.5"/>
