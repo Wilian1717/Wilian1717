@@ -1,4 +1,4 @@
-"""Build the profile SVGs: banner, stats, languages, and activity cards.
+"""Build the profile SVGs: banner, stats, languages, activity, and stack cards.
 
 Python 3 standard library only. Reads public data from the GitHub GraphQL API.
 Run locally:   GH_TOKEN=$(gh auth token) python scripts/build_cards.py
@@ -91,25 +91,23 @@ def svg(width, height, inner, label):
     )
 
 
-def corners(width, height, inset, size):
-    out = []
-    a, b, c = inset, width - inset, height - inset
-    for cx, cy, dx, dy in ((a, a, 1, 1), (b, a, -1, 1), (a, c, 1, -1), (b, c, -1, -1)):
-        out.append(
-            '<path d="M%.1f %.1f H%.1f M%.1f %.1f V%.1f" stroke="%s"/>'
-            % (cx, cy, cx + size * dx, cx, cy, cy + size * dy, ACCENT)
-        )
-    return "".join(out)
+def edge(width, height, radius, fill):
+    """A rounded box whose thin edge catches light at the top and fades below."""
+    return (
+        '<defs><linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/>'
+        '<stop offset="0.45" stop-color="#2a2a2a"/><stop offset="1" stop-color="#1c1c1c"/></linearGradient></defs>'
+        '<rect x="0.5" y="0.5" width="%d" height="%d" rx="%s" fill="%s" stroke="url(#edge)"/>'
+        % (width - 1, height - 1, radius, fill)
+    )
 
 
 def frame(width, height, title, bat=True):
     mark = '<path d="%s" transform="translate(24 32)" fill="%s"/>' % (BAT, ACCENT) if bat else ""
     return (
-        '<rect x="0.5" y="0.5" width="%d" height="%d" fill="%s" stroke="%s"/>%s%s'
+        '%s%s'
         '<text x="%d" y="36" fill="%s" font-family="%s" font-size="12" '
         'letter-spacing="3" font-weight="600">%s</text>'
-        % (width - 1, height - 1, PANEL, BORDER, corners(width, height, 0.5, 12),
-           mark, 56 if bat else 24, ACCENT, SANS, escape(title.upper()))
+        % (edge(width, height, 10 if width < 600 else 8, PANEL), mark, 56 if bat else 24, ACCENT, SANS, escape(title.upper()))
     )
 
 
@@ -169,7 +167,7 @@ def banner():
         '<stop offset="1" stop-color="#fff" stop-opacity="0.12"/></linearGradient>'
         '<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232323"/>'
         '<stop offset="1" stop-color="#0a0a0a"/></linearGradient>'
-        '<clipPath id="view"><rect width="1200" height="300"/></clipPath>'
+        '<clipPath id="view"><rect width="1200" height="300" rx="12"/></clipPath>'
         "</defs>"
         "<style>"
         ".rain{animation:rain 1.6s linear infinite}"
@@ -265,8 +263,7 @@ def banner():
         '<text x="82" y="198" fill="#b5b5b5" font-family="%s" font-size="13" letter-spacing="4">'
         "FULL-STACK DEVELOPER  \u00b7  SECURE BY DESIGN</text>" % SANS
     )
-    parts.append('</g><rect x="0.5" y="0.5" width="1199" height="299" fill="none" stroke="%s"/>' % BORDER)
-    parts.append(corners(w, h, 0.5, 26))
+    parts.append("</g>" + edge(w, h, 12, "none"))
     return svg(w, h, "\n".join(parts), "Wilian, full-stack developer")
 
 
@@ -332,6 +329,14 @@ def screen(cx, cy, r, mirror=False):
     return head, beam
 
 
+def spokes(cx, cy, angles, inner, outer):
+    d = []
+    for deg in angles:
+        sx, sy = math.sin(math.radians(deg)), -math.cos(math.radians(deg))
+        d.append("M%.1f %.1f L%.1f %.1f" % (cx + inner * sx, cy + inner * sy, cx + outer * sx, cy + outer * sy))
+    return " ".join(d)
+
+
 def live_note(w, text, dot_x):
     return (
         '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2" text-anchor="end">%s</text>'
@@ -387,17 +392,10 @@ def stats_card(user, days):
     parts.append('<circle cx="%d" cy="%d" r="%d" fill="none" stroke="#fff" stroke-opacity="0.45"/>' % (cx, cy, r))
     parts.append('<circle cx="%d" cy="%d" r="54" fill="none" stroke="#fff" stroke-opacity="0.12"/>' % (cx, cy))
 
-    def spokes(angles, inner, outer):
-        d = []
-        for deg in angles:
-            sx, sy = math.sin(math.radians(deg)), -math.cos(math.radians(deg))
-            d.append("M%.1f %.1f L%.1f %.1f" % (cx + inner * sx, cy + inner * sy, cx + outer * sx, cy + outer * sy))
-        return " ".join(d)
-
     # Bezel: a fine mark every 6 degrees and a strong one for each month.
     parts.append('<path d="%s" stroke="#fff" stroke-opacity="0.28" stroke-width="0.7"/>'
-                 % spokes([a for a in range(0, 360, 6) if a % 30], r - 3, r))
-    parts.append('<path d="%s" stroke="#fff" stroke-opacity="0.8"/>' % spokes(range(0, 360, 30), r - 5, r))
+                 % spokes(cx, cy, [a for a in range(0, 360, 6) if a % 30], r - 3, r))
+    parts.append('<path d="%s" stroke="#fff" stroke-opacity="0.8"/>' % spokes(cx, cy, range(0, 360, 30), r - 5, r))
     parts.append(beam)
     # Three targeting arcs drift the other way, just outside the core.
     third = 2 * math.pi * 46.5 / 3
@@ -516,7 +514,7 @@ def activity_card(user, weeks):
     cell, step = 11, 14
     left, top = 58, 98
     right, bottom = left + len(weeks) * step, top + 7 * step
-    w, h = right + 24, bottom + 112
+    w, h = right + 24, bottom + 96
     cycle, flight = 12.0, 0.6  # seconds per loop, and the part of it spent flying
     start, end = left - 100, right + 130
     title = "%d CONTRIBUTIONS IN THE LAST YEAR" % total
@@ -538,7 +536,7 @@ def activity_card(user, weeks):
         ".live{animation:live 2s ease-in-out infinite}@keyframes live{50%%{opacity:.2}}"
         "@media (prefers-reduced-motion:reduce){.fly{display:none}.day,.lock,.live{animation:none}}"
         "</style>" % (w - 2, h - 2, cycle, start, flight * 100, end, cycle),
-        frame(w, h, "Activity", bat=False),
+        frame(w, h, "Activity"),
         '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10.5" letter-spacing="1.2" text-anchor="end">'
         '<tspan class="live" fill="#fff" font-size="9">\u25cf</tspan>'
         '<tspan dx="7" fill="%s" font-size="13" font-weight="600" letter-spacing="0">%d</tspan>%s</text>'
@@ -572,22 +570,20 @@ def activity_card(user, weeks):
     )
 
     # Quiet days are dots. Active days are lit windows that pop as the light passes.
-    busiest, spot = None, None
+    busiest, spot = 0, None
     halos, cells = [], []
-    by_month, by_weekday, by_week = {}, [0] * 7, []
+    by_week = []
     for wi, week in enumerate(weeks):
         by_week.append(sum(d["contributionCount"] for d in week["contributionDays"]))
         for d in week["contributionDays"]:
             wd = (datetime.date.fromisoformat(d["date"]).weekday() + 1) % 7  # Sunday first
             x, y = left + wi * step, top + wd * step
             count = d["contributionCount"]
-            by_month[d["date"][:7]] = by_month.get(d["date"][:7], 0) + count
-            by_weekday[wd] += count
             if not count:
                 cells.append('<rect x="%d" y="%d" width="3" height="3" fill="#2c2c2c"/>' % (x + 4, y + 4))
                 continue
-            if busiest is None or count >= busiest["contributionCount"]:
-                busiest, spot = d, (x, y)
+            if count >= busiest:
+                busiest, spot = count, (x, y)
             if d["contributionLevel"] == "FOURTH_QUARTILE":
                 halos.append('<circle cx="%.1f" cy="%.1f" r="15" fill="url(#halo)"/>' % (x + cell / 2.0, y + cell / 2.0))
             shade = LEVELS.get(d["contributionLevel"], LEVELS["FIRST_QUARTILE"])
@@ -620,25 +616,7 @@ def activity_card(user, weeks):
     parts.append('<path d="%s" fill="#262626"/>' % " ".join(off))
     parts.append('<path d="%s" fill="#d9d9d9"/>' % " ".join(on))
 
-    # Readout, in the style of the two cards above.
-    ly = base + 28
-    parts.append('<path d="M24 %d H%d" stroke="%s"/>' % (base + 12, w - 24, BORDER))
-    if busiest:
-        when = datetime.date.fromisoformat(busiest["date"])
-        month = max(sorted(by_month, reverse=True), key=lambda m: by_month[m])
-        weekday = by_weekday.index(max(by_weekday))
-        readout = [
-            ("Busiest day", "%s %d" % (when.strftime("%b"), when.day), busiest["contributionCount"]),
-            ("Best month", datetime.date(int(month[:4]), int(month[5:]), 1).strftime("%b"), by_month[month]),
-            ("Top weekday", ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[weekday], by_weekday[weekday]),
-        ]
-        for i, (label, value, count) in enumerate(readout):
-            parts.append(
-                '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="9" letter-spacing="1.2">%s'
-                '<tspan dx="7" fill="%s" font-size="12" font-weight="600" letter-spacing="0.4">%s</tspan>'
-                '<tspan dx="6" fill="#6f6f6f" letter-spacing="0.6">%d</tspan></text>'
-                % (24 + i * 172, ly + 10, MUTED, SANS, label.upper(), TEXT, value.upper(), count)
-            )
+    ly = base + 16
     lx = right - 5 * step - 40
     parts.append(caption(lx - 36, ly + 9, "Less", 9))
     parts.append('<rect x="%d" y="%d" width="3" height="3" fill="#2c2c2c"/>' % (lx + 4, ly + 4))
@@ -654,6 +632,84 @@ def activity_card(user, weeks):
     return svg(w, h, "\n".join(parts), "Contribution activity")
 
 
+def stack_card():
+    """The utility belt: a scanner core as the buckle, wired to every tool."""
+    # Logo shapes come from Simple Icons (CC0) and are kept in stack.json.
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stack.json"), encoding="utf-8") as f:
+        tools = json.load(f)
+    w, tw, th, gap, top = 824, 236, 36, 8, 58
+    half = (len(tools) + 1) // 2
+    tall = half * (th + gap) - gap
+    h = top + tall + 24
+    cx, cy, r = w // 2, top + tall // 2, 84
+    beat = 0.9
+    cycle = beat * len(tools) + 2
+    head, beam = screen(cx, cy, r)
+    parts = [
+        head,
+        "<style>"
+        ".lit{opacity:0;animation:lit %.1fs ease-out infinite}@keyframes lit{0%%{opacity:0}2%%,7%%{opacity:1}24%%,100%%{opacity:0}}"
+        ".pulse{stroke-dasharray:22 200;stroke-dashoffset:22;animation:pulse %.1fs linear infinite}"
+        "@keyframes pulse{0%%{stroke-dashoffset:22}6%%,100%%{stroke-dashoffset:-101}}"
+        "@media (prefers-reduced-motion:reduce){.lit,.pulse{animation:none}}"
+        "</style>"
+        '<defs><linearGradient id="on" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.22"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0.04"/></linearGradient>'
+        '<radialGradient id="aura"><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' % (cycle, cycle),
+        frame(w, h, "Utility belt", bat=False),
+        live_note(w, "TECH STACK", w - 100),
+        '<circle cx="%d" cy="%d" r="126" fill="url(#aura)"/>' % (cx, cy),
+    ]
+    # Power goes left, right, left, right down the belt.
+    joints = []  # drawn last, on top of the boxes and the ring
+    for i, tool in enumerate(tools):
+        side, row = (-1, i) if i < half else (1, i - half)
+        order = 2 * row + (side > 0)
+        x = 24 if side < 0 else w - 24 - tw
+        y = top + row * (th + gap)
+        mid = y + th / 2.0
+        inner = x + tw if side < 0 else x
+        # The wire: off the ring, a short run, a diagonal, then into the tool.
+        ry = (mid - cy) * 0.62
+        px = cx + side * (r * r - ry * ry) ** 0.5
+        wire = "M%.1f %.1f H%.1f L%.1f %.1f H%.1f" % (px, cy + ry, cx + side * (r + 12), inner - side * 14, mid, inner)
+        parts.append(
+            '<path d="%s" fill="none" stroke="#3a3a3a"/>'
+            '<path class="pulse" pathLength="100" style="animation-delay:%.1fs" d="%s" fill="none" stroke="#fff" stroke-width="1.8"/>'
+            % (wire, beat * order, wire)
+        )
+        joints.append(
+            '<circle cx="%.1f" cy="%.1f" r="2.4" fill="#fff"/><circle cx="%.1f" cy="%.1f" r="2.4" fill="#a0a0a0"/>'
+            % (px, cy + ry, inner, mid)
+        )
+        box = '<rect x="%d" y="%d" width="%d" height="%d" rx="6"' % (x, y, tw, th)
+        parts.append(
+            '%s fill="#0c0c0c" stroke="#262626"/>'
+            '%s class="lit" style="animation-delay:%.1fs" fill="url(#on)" stroke="#fff" stroke-opacity="0.75"/>'
+            '<path d="%s" transform="translate(%d %.1f) scale(0.8)" fill="#fff"/>'
+            '<text x="%d" y="%.1f" fill="#ececec" font-family="%s" font-size="11" letter-spacing="1">%s</text>'
+            '<text x="%d" y="%.1f" fill="#a0a0a0" font-family="%s" font-size="9" letter-spacing="0.9" text-anchor="end">%s</text>'
+            % (box, box, beat * order + 0.6, tool["path"], x + 14, y + 8.4, x + 46, mid + 4, SANS, escape(tool["name"].upper()),
+               x + tw - 14, mid + 3.2, SANS, escape(tool["kind"].upper()))
+        )
+    # The buckle.
+    third = 2 * math.pi * 63 / 3
+    parts += [
+        '<circle cx="%d" cy="%d" r="%d" fill="%s" stroke="#fff" stroke-opacity="0.5"/>' % (cx, cy, r, PANEL),
+        '<path d="%s" stroke="#fff" stroke-opacity="0.28" stroke-width="0.8"/>' % spokes(cx, cy, [a for a in range(0, 360, 6) if a % 30], r - 4, r),
+        '<path d="%s" stroke="#fff" stroke-opacity="0.8"/>' % spokes(cx, cy, range(0, 360, 30), r - 7, r),
+        beam,
+        '<g transform="translate(%d %d)"><circle class="drift" r="63" fill="none" stroke="#fff" stroke-opacity="0.75" '
+        'stroke-width="1.6" stroke-dasharray="%.2f %.2f"/></g>' % (cx, cy, third * 0.3, third * 0.7),
+        '<circle cx="%d" cy="%d" r="55" fill="%s" stroke="#fff" stroke-opacity="0.3"/>' % (cx, cy, PANEL),
+    ]
+    for flip in (1, -1):
+        parts.append('<path d="%s" transform="translate(%d %d) scale(%.2f 0.72)" fill="#fff"/>' % (SIGNAL, cx, cy, 0.72 * flip))
+    parts += joints
+    return svg(w, h, "\n".join(parts), "Tech stack: " + ", ".join(t["name"] for t in tools))
+
+
 def write(name, content):
     with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
         f.write(content)
@@ -663,6 +719,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     write("banner.svg", banner())
     write("divider.svg", divider())
+    write("stack.svg", stack_card())
     user = fetch()
     weeks = user["contributionsCollection"]["contributionCalendar"]["weeks"]
     days = [d for wk in weeks for d in wk["contributionDays"]]
