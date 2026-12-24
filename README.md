@@ -2,11 +2,6 @@
   <img src="assets/banner.svg" width="100%" alt="Wilian, full-stack developer">
 </p>
 
-<p align="center">
-  <b>I build every site like someone is already trying to break in.</b><br>
-  Laravel and Next.js on the surface. Security in every layer underneath.
-</p>
-
 <p align="center"><img src="assets/divider.svg" width="60%" alt=""></p>
 
 <p align="center">
