@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  I build websites with Laravel and Next.js, and I care about the part most people skip: keeping them secure.
+  <b>I build every site like someone is already trying to break in.</b><br>
+  Laravel and Next.js on the surface. Security in every layer underneath.
 </p>
 
 <p align="center"><img src="assets/divider.svg" width="60%" alt=""></p>
