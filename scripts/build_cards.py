@@ -503,18 +503,28 @@ def languages_card(user):
     return svg(w, h, "\n".join(parts), "Most used languages")
 
 
+# The Batwing from the side, nose to the right; the origin is under its belly.
+BATWING = (
+    "M27 1 L13 -2.4 C9 -6 3 -6.6 -2 -4.4 L-11 -3.6 L-21 -13 L-18.5 -3.6 L-26 -6 L-22 0.4 "
+    "C-17 0.6 -15 3 -17 8 C-11 3.6 -6 3.6 -3 7 C0 3.4 6 3.2 27 1 Z"
+)
+
+
 def activity_card(user, weeks):
+    """The year as a scan: the Batwing flies over it and lights up active days."""
     total = user["contributionsCollection"]["contributionCalendar"]["totalContributions"]
     cell, step = 11, 14
-    left, top = 58, 82
-    w = left + len(weeks) * step + 24
-    h = top + 7 * step + 44
+    left, top = 58, 98
     right, bottom = left + len(weeks) * step, top + 7 * step
+    w, h = right + 24, bottom + 112
     cycle, flight = 12.0, 0.6  # seconds per loop, and the part of it spent flying
-    start, end = left - 60, right + 60
+    start, end = left - 100, right + 130
+    title = "%d CONTRIBUTIONS IN THE LAST YEAR" % total
     parts = [
-        '<defs><linearGradient id="sweep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/>'
+        '<defs><linearGradient id="sweep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/>'
         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+        '<linearGradient id="trail"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0.55"/></linearGradient>'
         '<radialGradient id="halo"><stop offset="0.3" stop-color="#fff" stop-opacity="0.35"/>'
         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
         '<clipPath id="card"><rect x="1" y="1" width="%d" height="%d"/></clipPath></defs>'
@@ -522,74 +532,125 @@ def activity_card(user, weeks):
         ".fly{animation:fly %.0fs linear infinite}"
         "@keyframes fly{0%%{transform:translateX(%dpx)}%.0f%%,100%%{transform:translateX(%dpx)}}"
         ".day{transform-box:fill-box;transform-origin:center;animation:pop %.0fs ease-out infinite}"
-        "@keyframes pop{0%%,8%%,100%%{transform:scale(1)}1.5%%{transform:scale(1.22)}}"
-        "@media (prefers-reduced-motion:reduce){.fly{display:none}.day{animation:none}}"
+        "@keyframes pop{0%%,9%%,100%%{transform:scale(1);fill:var(--c)}1%%,3%%{transform:scale(1.22);fill:#fff}}"
+        ".lock{transform-box:fill-box;transform-origin:center;animation:lock 2.4s ease-in-out infinite}"
+        "@keyframes lock{50%%{transform:scale(1.18);opacity:.55}}"
+        ".live{animation:live 2s ease-in-out infinite}@keyframes live{50%%{opacity:.2}}"
+        "@media (prefers-reduced-motion:reduce){.fly{display:none}.day,.lock,.live{animation:none}}"
         "</style>" % (w - 2, h - 2, cycle, start, flight * 100, end, cycle),
-        frame(w, h, "Activity"),
+        frame(w, h, "Activity", bat=False),
         '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10.5" letter-spacing="1.2" text-anchor="end">'
-        '<tspan fill="%s" font-size="13" font-weight="600" letter-spacing="0">%d</tspan> CONTRIBUTIONS IN THE LAST YEAR</text>'
-        % (w - 24, MUTED, SANS, TEXT, total),
-        # The searchlight; its bat is drawn last, above the days.
-        '<g clip-path="url(#card)"><g class="fly"><path d="M-3 %d L-46 %d H46 L3 %d Z" fill="url(#sweep)"/>'
-        '<path d="M-2 %d L-24 %d H24 L2 %d Z" fill="url(#sweep)"/></g></g>'
-        % ((top - 22, bottom + 6, top - 22) * 2),
+        '<tspan class="live" fill="#fff" font-size="9">\u25cf</tspan>'
+        '<tspan dx="7" fill="%s" font-size="13" font-weight="600" letter-spacing="0">%d</tspan>%s</text>'
+        % (w - 24, MUTED, SANS, TEXT, total, title[len(str(total)):]),
     ]
-    labels = []
+
+    # Months, and a ruler above and below the grid with a strong mark for each one.
+    labels, starts = [], []
     last_month = None
     for wi, week in enumerate(weeks):
         days = week["contributionDays"]
         if days and days[0]["date"][5:7] != last_month:
             last_month = days[0]["date"][5:7]
+            starts.append(wi)
             if labels and wi - labels[-1][0] < 3:
                 labels.pop()  # too close to the next month: keep the later one
             if wi < len(weeks) - 2:
                 labels.append((wi, last_month))
     for wi, month in labels:
-        name = datetime.date(2000, int(month), 1).strftime("%b")
-        parts.append(caption(left + wi * step, top - 12, name, 9))
+        parts.append(caption(left + wi * step, top - 16, datetime.date(2000, int(month), 1).strftime("%b"), 9))
     for wd, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
         parts.append(caption(24, top + wd * step + 9, name, 9))
+    for y, way in ((top - 6, -1), (bottom + 3, 1)):
+        fine = " ".join("M%.1f %d v%d" % (left + wi * step + 5.5, y, 3 * way) for wi in range(len(weeks)) if wi not in starts)
+        strong = " ".join("M%.1f %d v%d" % (left + wi * step + 5.5, y, 6 * way) for wi in starts)
+        parts.append('<path d="%s" stroke="#fff" stroke-opacity="0.25" stroke-width="0.8"/>' % fine)
+        parts.append('<path d="%s" stroke="#fff" stroke-opacity="0.8"/>' % strong)
+    parts.append(
+        '<g clip-path="url(#card)"><g class="fly"><path d="M-3 %d L-46 %d H46 L3 %d Z" fill="url(#sweep)"/>'
+        '<path d="M-2 %d L-24 %d H24 L2 %d Z" fill="url(#sweep)"/></g></g>' % ((top - 32, bottom, top - 32) * 2)
+    )
 
     # Quiet days are dots. Active days are lit windows that pop as the light passes.
-    busiest = None
+    busiest, spot = None, None
     halos, cells = [], []
+    by_month, by_weekday, by_week = {}, [0] * 7, []
     for wi, week in enumerate(weeks):
+        by_week.append(sum(d["contributionCount"] for d in week["contributionDays"]))
         for d in week["contributionDays"]:
             wd = (datetime.date.fromisoformat(d["date"]).weekday() + 1) % 7  # Sunday first
             x, y = left + wi * step, top + wd * step
             count = d["contributionCount"]
-            note = "<title>%s: %d</title>" % (d["date"], count)
+            by_month[d["date"][:7]] = by_month.get(d["date"][:7], 0) + count
+            by_weekday[wd] += count
             if not count:
-                cells.append('<rect x="%d" y="%d" width="3" height="3" fill="#2c2c2c">%s</rect>' % (x + 4, y + 4, note))
+                cells.append('<rect x="%d" y="%d" width="3" height="3" fill="#2c2c2c"/>' % (x + 4, y + 4))
                 continue
             if busiest is None or count >= busiest["contributionCount"]:
-                busiest = d
+                busiest, spot = d, (x, y)
             if d["contributionLevel"] == "FOURTH_QUARTILE":
                 halos.append('<circle cx="%.1f" cy="%.1f" r="15" fill="url(#halo)"/>' % (x + cell / 2.0, y + cell / 2.0))
-            delay = cycle * flight * (x - start) / (end - start)
+            shade = LEVELS.get(d["contributionLevel"], LEVELS["FIRST_QUARTILE"])
+            delay = max(0.0, cycle * flight * (x - 12 - start) / (end - start))
             cells.append(
-                '<rect class="day" style="animation-delay:%.2fs" x="%d" y="%d" width="%d" height="%d" fill="%s">%s</rect>'
-                % (delay, x, y, cell, cell, LEVELS.get(d["contributionLevel"], LEVELS["FIRST_QUARTILE"]), note)
+                '<rect class="day" style="--c:%s;animation-delay:%.2fs" x="%d" y="%d" width="%d" height="%d" fill="%s"/>'
+                % (shade, delay, x, y, cell, cell, shade)
             )
     parts += halos + cells
-    parts.append(
-        '<g clip-path="url(#card)"><g class="fly"><path d="%s" transform="translate(-14 %d) rotate(-6) scale(1.3)" fill="#fff"/></g></g>'
-        % (BAT, top - 28)
-    )
+    if spot:  # target lock on the busiest day
+        x, y = spot[0] - 4, spot[1] - 4
+        parts.append(
+            '<path class="lock" d="M%d %d v-5 h5 M%d %d h5 v5 M%d %d v5 h-5 M%d %d h-5 v-5" fill="none" stroke="#fff" stroke-width="1.3"/>'
+            % (x, y + 5, x + 14, y, x + 19, y + 14, x + 5, y + 19)
+        )
 
-    ly = bottom + 18
-    foot = "Updated " + datetime.date.today().isoformat()
+    # Signal: one column per week, up to six blocks high. The square root keeps
+    # quiet weeks visible next to a very busy one.
+    base, most = bottom + 48, max(by_week) or 1
+    off, on = [], []
+    for wi, count in enumerate(by_week):
+        height = int(math.ceil(6.0 * (count / float(most)) ** 0.5))
+        for k in range(6):
+            block = "M%d %d h11 v3 h-11 Z" % (left + wi * step, base - 5 * k - 3)
+            if k < height:
+                on.append(block)
+            elif k == 0:
+                off.append(block)
+    parts.append(caption(24, base, "Wk", 9))
+    parts.append('<path d="%s" fill="#262626"/>' % " ".join(off))
+    parts.append('<path d="%s" fill="#d9d9d9"/>' % " ".join(on))
+
+    # Readout, in the style of the two cards above.
+    ly = base + 28
+    parts.append('<path d="M24 %d H%d" stroke="%s"/>' % (base + 12, w - 24, BORDER))
     if busiest:
         when = datetime.date.fromisoformat(busiest["date"])
-        foot = "Busiest day  %s %d  \u00b7  %d contributions  \u00b7  %s" % (
-            when.strftime("%b"), when.day, busiest["contributionCount"], foot)
-    parts.append(caption(24, ly + 9, foot, 9))
+        month = max(sorted(by_month, reverse=True), key=lambda m: by_month[m])
+        weekday = by_weekday.index(max(by_weekday))
+        readout = [
+            ("Busiest day", "%s %d" % (when.strftime("%b"), when.day), busiest["contributionCount"]),
+            ("Best month", datetime.date(int(month[:4]), int(month[5:]), 1).strftime("%b"), by_month[month]),
+            ("Top weekday", ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[weekday], by_weekday[weekday]),
+        ]
+        for i, (label, value, count) in enumerate(readout):
+            parts.append(
+                '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="9" letter-spacing="1.2">%s'
+                '<tspan dx="7" fill="%s" font-size="12" font-weight="600" letter-spacing="0.4">%s</tspan>'
+                '<tspan dx="6" fill="#6f6f6f" letter-spacing="0.6">%d</tspan></text>'
+                % (24 + i * 172, ly + 10, MUTED, SANS, label.upper(), TEXT, value.upper(), count)
+            )
     lx = right - 5 * step - 40
     parts.append(caption(lx - 36, ly + 9, "Less", 9))
     parts.append('<rect x="%d" y="%d" width="3" height="3" fill="#2c2c2c"/>' % (lx + 4, ly + 4))
     for i, key in enumerate(list(LEVELS)[1:], 1):
         parts.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (lx + i * step, ly, cell, cell, LEVELS[key]))
     parts.append(caption(lx + 5 * step + 6, ly + 9, "More", 9))
+
+    parts.append(
+        '<g clip-path="url(#card)"><g class="fly"><g transform="translate(0 %d)">'
+        '<rect x="-92" y="-2.2" width="70" height="1.6" fill="url(#trail)"/>'
+        '<path d="%s" fill="#fff"/><path d="M4 -4 L10 -2.6 L4 -2.2 Z" fill="#000"/></g></g></g>' % (top - 38, BATWING)
+    )
     return svg(w, h, "\n".join(parts), "Contribution activity")
 
 
