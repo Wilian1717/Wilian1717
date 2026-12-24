@@ -6,6 +6,7 @@ In Actions:    the workflow passes GITHUB_TOKEN.
 """
 import datetime
 import json
+import math
 import os
 import random
 import sys
@@ -101,14 +102,14 @@ def corners(width, height, inset, size):
     return "".join(out)
 
 
-def frame(width, height, title):
+def frame(width, height, title, bat=True):
+    mark = '<path d="%s" transform="translate(24 32)" fill="%s"/>' % (BAT, ACCENT) if bat else ""
     return (
-        '<rect x="0.5" y="0.5" width="%d" height="%d" fill="%s" stroke="%s"/>%s'
-        '<path d="%s" transform="translate(24 32)" fill="%s"/>'
-        '<text x="56" y="36" fill="%s" font-family="%s" font-size="12" '
+        '<rect x="0.5" y="0.5" width="%d" height="%d" fill="%s" stroke="%s"/>%s%s'
+        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="12" '
         'letter-spacing="3" font-weight="600">%s</text>'
         % (width - 1, height - 1, PANEL, BORDER, corners(width, height, 0.5, 12),
-           BAT, ACCENT, ACCENT, SANS, escape(title.upper()))
+           mark, 56 if bat else 24, ACCENT, SANS, escape(title.upper()))
     )
 
 
@@ -296,51 +297,151 @@ def streaks(days):
     return current, longest
 
 
+TURN = 6.0  # seconds per sweep
+
+
+def screen(cx, cy, r, mirror=False):
+    """Styles and the turning beam shared by the two scanner cards."""
+    head = (
+        "<style>"
+        ".sweep{animation:sweep %.0fs linear infinite}@keyframes sweep{to{transform:rotate(360deg)}}"
+        ".drift{animation:sweep 24s linear infinite reverse}"
+        ".blip{animation:blip %.0fs linear infinite both}@keyframes blip{0%%{opacity:1}70%%,100%%{opacity:.35}}"
+        ".ping{transform-box:fill-box;transform-origin:center;animation:ping %.0fs ease-out infinite both}"
+        "@keyframes ping{0%%{transform:scale(.2);opacity:.9}20%%,100%%{transform:scale(1);opacity:0}}"
+        ".cover{animation:cover 1.4s cubic-bezier(.3,.7,.2,1) both}@keyframes cover{to{transform:translateX(320px)}}"
+        ".live{animation:live 2s ease-in-out infinite}@keyframes live{50%%{opacity:.2}}"
+        "@media (prefers-reduced-motion:reduce){.sweep,.drift,.blip,.live{animation:none}.cover,.ping{display:none}}"
+        "</style>" % (TURN, TURN, TURN)
+    )
+    # The tail: wedges that all start at the beam and reach further and further
+    # back. Overlapping them gives a smooth fade with no seams between slices.
+    tail, count, width = [], 24, 4.0
+    fade = [0.42 * (1 - i / float(count)) ** 1.6 for i in range(count + 1)]
+    for i in range(count):
+        b = math.radians(width * (i + 1))
+        tail.append(
+            '<path d="M0 0 V%d A%d %d 0 0 0 %.2f %.2f Z" fill-opacity="%.4f"/>'
+            % (-r, r, r, -r * math.sin(b), -r * math.cos(b), 1 - (1 - fade[i]) / (1 - fade[i + 1]))
+        )
+    beam = (
+        '<g transform="translate(%d %d) scale(%d 1)"><g class="sweep"><g fill="#fff">%s</g>'
+        '<path d="M0 0 V%d" stroke="#fff" stroke-width="1.4"/></g></g>'
+        % (cx, cy, -1 if mirror else 1, "".join(tail), -r)
+    )
+    return head, beam
+
+
+def live_note(w, text, dot_x):
+    return (
+        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2" text-anchor="end">%s</text>'
+        '<circle class="live" cx="%d" cy="32.5" r="2.5" fill="#fff"/>' % (w - 24, MUTED, SANS, text, dot_x)
+    )
+
+
+def core(cx, cy, value, label):
+    label = label if len(label) <= 13 else label[:12] + "\u2026"
+    return (
+        '<circle cx="%d" cy="%d" r="43" fill="%s" stroke="#fff" stroke-opacity="0.3"/>'
+        '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="%d" font-weight="600" text-anchor="middle">%s</text>'
+        '<text x="%d" y="%d" fill="#e6e6e6" font-family="%s" font-size="8.6" font-weight="600" letter-spacing="0.2" text-anchor="middle">%s</text>'
+        % (cx, cy, PANEL, cx, cy + 4, TEXT, SANS, 28 if len(value) < 5 else 22, value, cx, cy + 19, SANS, escape(label.upper()))
+    )
+
+
+def meter(left, right, y, slots, lit, fill, gap, order):
+    """Segments with `lit` of them on. A cover slides away once, so the meter fills on load."""
+    each = (right - left - gap * (slots - 1)) / float(slots)
+    off, on = [], []
+    for k in range(slots):
+        (on if k < lit else off).append("M%.2f %d h%.2f v4 h-%.2f Z" % (left + k * (each + gap), y, each, each))
+    out = []
+    if off:
+        out.append('<path d="%s" fill="#262626"/>' % " ".join(off))
+    if on:
+        out.append('<path d="%s" fill="%s"/>' % (" ".join(on), fill))
+    # The nested svg clips the cover to its own meter, so it can never hide anything else.
+    out.append(
+        '<svg x="%d" y="%d" width="%d" height="6"><rect class="cover" style="animation-delay:%.2fs" width="100%%" height="6" fill="%s"/></svg>'
+        % (left - 1, y - 1, right - left + 2, 0.2 + 0.12 * order, PANEL)
+    )
+    return "".join(out)
+
+
 def stats_card(user, days):
+    """A radar with one blip per active month, next to a readout with meters."""
     c = user["contributionsCollection"]
     repos = [r for r in user["repositories"]["nodes"] if not r["isFork"]]
     current, longest = streaks(days)
     total = c["contributionCalendar"]["totalContributions"]
-    items = [
-        ("Commits", c["totalCommitContributions"] + c["restrictedContributionsCount"], ""),
-        ("Active days", sum(1 for d in days if d["contributionCount"]), ""),
-        ("Streak (best %d)" % longest, current, "day" if current == 1 else "days"),
-        ("Public repos", len(repos), ""),
-    ]
+    commits = c["totalCommitContributions"] + c["restrictedContributionsCount"]
+    active = sum(1 for d in days if d["contributionCount"])
+    months = [0] * 12
+    for d in days:
+        months[int(d["date"][5:7]) - 1] += d["contributionCount"]
+
     w, h = 495, 195
-    parts = [
-        '<defs><radialGradient id="m" cx="0.42" cy="0.36" r="0.7"><stop offset="0" stop-color="#fff"/>'
-        '<stop offset="0.7" stop-color="#e4e4e4"/><stop offset="1" stop-color="#b4b4b4"/></radialGradient>'
-        '<radialGradient id="g"><stop offset="0.6" stop-color="#fff" stop-opacity="0.22"/>'
-        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
-        "<style>.glow{animation:glow 6s ease-in-out infinite}@keyframes glow{50%{opacity:.45}}"
-        "@media (prefers-reduced-motion:reduce){.glow{animation:none}}</style>",
-        frame(w, h, "At a glance"),
-        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2" text-anchor="end">LAST 12 MONTHS</text>'
-        % (w - 24, MUTED, SANS),
-        # The moon carries the main number.
-        '<circle class="glow" cx="88" cy="118" r="74" fill="url(#g)"/><circle cx="88" cy="118" r="56" fill="url(#m)"/>',
-        '<circle cx="62" cy="92" r="10" fill="#9a9a9a" opacity="0.2"/>'
-        '<circle cx="118" cy="90" r="7" fill="#9a9a9a" opacity="0.2"/>'
-        '<circle cx="104" cy="161" r="7" fill="#9a9a9a" opacity="0.2"/>',
-        '<path d="%s" transform="translate(76 79) rotate(-8)" fill="#000"/>' % BAT,
-        '<path d="%s" transform="translate(140 76) rotate(-8) scale(0.7)" fill="#d0d0d0"/>' % BAT,
-        '<text x="88" y="123" fill="#000" font-family="%s" font-size="36" text-anchor="middle">%s</text>'
-        % (SERIF, total),
-        '<text x="88" y="147" fill="#333" font-family="%s" font-size="8.5" font-weight="600" '
-        'letter-spacing="1" text-anchor="middle">CONTRIBUTIONS</text>' % SANS,
+    cx, cy, r = 94, 117, 66
+    head, beam = screen(cx, cy, r)
+    parts = [head, frame(w, h, "At a glance", bat=False), live_note(w, "LAST 12 MONTHS", w - 131)]
+    parts.append('<circle cx="%d" cy="%d" r="%d" fill="none" stroke="#fff" stroke-opacity="0.45"/>' % (cx, cy, r))
+    parts.append('<circle cx="%d" cy="%d" r="54" fill="none" stroke="#fff" stroke-opacity="0.12"/>' % (cx, cy))
+
+    def spokes(angles, inner, outer):
+        d = []
+        for deg in angles:
+            sx, sy = math.sin(math.radians(deg)), -math.cos(math.radians(deg))
+            d.append("M%.1f %.1f L%.1f %.1f" % (cx + inner * sx, cy + inner * sy, cx + outer * sx, cy + outer * sy))
+        return " ".join(d)
+
+    # Bezel: a fine mark every 6 degrees and a strong one for each month.
+    parts.append('<path d="%s" stroke="#fff" stroke-opacity="0.28" stroke-width="0.7"/>'
+                 % spokes([a for a in range(0, 360, 6) if a % 30], r - 3, r))
+    parts.append('<path d="%s" stroke="#fff" stroke-opacity="0.8"/>' % spokes(range(0, 360, 30), r - 5, r))
+    parts.append(beam)
+    # Three targeting arcs drift the other way, just outside the core.
+    third = 2 * math.pi * 46.5 / 3
+    parts.append(
+        '<g transform="translate(%d %d)"><circle class="drift" r="46.5" fill="none" stroke="#fff" stroke-opacity="0.75" '
+        'stroke-width="1.4" stroke-dasharray="%.2f %.2f"/></g>' % (cx, cy, third * 0.3, third * 0.7)
+    )
+    # Months sit like hours on a clock, January at one and December at twelve.
+    for m, count in enumerate(months, 1):
+        if count:
+            angle = math.radians(30 * m)
+            x, y, delay = cx + 54 * math.sin(angle), cy - 54 * math.cos(angle), TURN * m / 12 - TURN
+            parts.append(
+                '<circle class="ping" style="animation-delay:%.2fs" cx="%.1f" cy="%.1f" r="10" fill="none" stroke="#fff"/>'
+                '<circle class="blip" style="animation-delay:%.2fs" cx="%.1f" cy="%.1f" r="%.1f" fill="#fff"/>'
+                % (delay, x, y, delay, x, y, 1.4 + 3.2 * (count / float(max(months))) ** 0.5)
+            )
+    parts.append(core(cx, cy, str(total), "Contributions"))
+
+    # Readout: label, value, and a meter of `slots` segments with `lit` of them on.
+    fine = 48
+    rows = [
+        ("Commits", "%d%% of contributions" % round(100.0 * commits / (total or 1)), str(commits),
+         fine, round(fine * min(1.0, commits / float(total or 1)))),
+        ("Active days", "%d%% of the year" % round(100.0 * active / (len(days) or 1)), str(active),
+         fine, round(fine * active / float(len(days) or 1))),
+        ("Streak", "best %d" % longest, '%d<tspan dx="4" fill="%s" font-size="8.5" font-weight="400" letter-spacing="0.8">%s</tspan>'
+         % (current, MUTED, "DAY" if current == 1 else "DAYS"),
+         min(fine, max(1, longest)), round(min(fine, max(1, longest)) * current / float(longest or 1))),
+        ("Public repos", "no forks", str(len(repos)), min(fine, max(1, len(repos))), min(fine, len(repos))),
     ]
-    for i, (label, value, unit) in enumerate(items):
-        x = 200 + (i % 2) * 146
-        y = 96 + (i // 2) * 56
-        suffix = ""
-        if unit:
-            suffix = '<tspan dx="5" fill="%s" font-size="10.5" font-weight="400" letter-spacing="1.2">%s</tspan>' % (MUTED, unit.upper())
+    left, right = 186, w - 24
+    for i, (label, note, value, slots, lit) in enumerate(rows):
+        y = 69 + i * 33
         parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="26" font-weight="600">%s%s</text>'
-            % (x, y, TEXT, SANS, value, suffix)
+            '<text x="%d" y="%d" fill="#c8c8c8" font-family="%s" font-size="10" letter-spacing="1.2">%s'
+            '<tspan dx="8" fill="#6f6f6f" font-size="8.5" letter-spacing="0.8">%s</tspan></text>'
+            % (left, y, SANS, escape(label.upper()), escape(note.upper()))
         )
-        parts.append(caption(x, y + 18, label))
+        parts.append(
+            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="14" font-weight="600" text-anchor="end">%s</text>'
+            % (right, y, TEXT, SANS, value)
+        )
+        parts.append(meter(left, right, y + 8, slots, lit, "#f2f2f2", 2.0 if slots == fine else 3.0, i))
     return svg(w, h, "\n".join(parts), "GitHub overview")
 
 
@@ -359,43 +460,80 @@ def languages_card(user):
     total = float(sum(sizes.values())) or 1.0
     top = sorted(sizes.items(), key=lambda kv: -kv[1])[:5]
     w, h = 495, 195
-    parts = [frame(w, h, "Languages")]
     rest = total - sum(size for _, size in top)
     if rest / total >= 0.0005:
         top.append(("Other", rest))
-    shades = ["#ffffff", "#b8b8b8", "#858585", "#5e5e5e", "#444444", "#2e2e2e"]
-    # One bar split by share, then small, quiet figures below it.
-    gap, least = 3, 4
-    room = w - 48 - gap * (len(top) - 1) - least * len(top)
-    bar = 24.0
+    shades = ["#ffffff", "#b8b8b8", "#8c8c8c", "#6e6e6e", "#595959", "#484848"]
+    # The mirror image of the overview card: readout left, scanner right.
+    cx, cy, r = w - 94, 117, 66
+    head, beam = screen(cx, cy, r, mirror=True)
+    parts = [head, frame(w, h, "Languages", bat=False), live_note(w, "BY CODE SIZE", w - 112)]
+
+    # A ring of 60 ticks shared out by size; every language gets at least one.
+    ticks = [max(1, int(round(60 * size / total))) for _, size in top]
+    if ticks:
+        ticks[0] += 60 - sum(ticks)
+    k = 0
+    for i, count in enumerate(ticks):
+        d = []
+        for _ in range(count):
+            angle = math.radians(6 * k + 3)
+            sx, sy = math.sin(angle), -math.cos(angle)
+            d.append("M%.1f %.1f L%.1f %.1f" % (cx + 49 * sx, cy + 49 * sy, cx + 60 * sx, cy + 60 * sy))
+            k += 1
+        parts.append('<path d="%s" stroke="%s" stroke-width="2.6"/>' % (" ".join(d), shades[i]))
+    parts.append('<circle cx="%d" cy="%d" r="%d" fill="none" stroke="#fff" stroke-opacity="0.45"/>' % (cx, cy, r))
+    parts.append(beam)
+    if top:
+        parts.append(core(cx, cy, "%.0f%%" % (100.0 * top[0][1] / total), top[0][0]))
+
+    slots = 24
     for i, (name, size) in enumerate(top):
-        width = least + room * size / total
-        parts.append('<rect x="%.1f" y="62" width="%.1f" height="3" fill="%s"/>' % (bar, width, shades[i]))
-        bar += width + gap
-        x = 24 + (i % 3) * 156
-        y = 96 + (i // 3) * 56
+        y = 69 + i * 21
+        share = size / total
         parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="17">%.1f'
-            '<tspan dx="2" fill="%s" font-size="11">%%</tspan></text>'
-            % (x, y, TEXT, SANS, 100.0 * size / total, MUTED)
+            '<text x="24" y="%d" fill="#c8c8c8" font-family="%s" font-size="10" letter-spacing="1.2">%s</text>'
+            % (y, SANS, escape((name if len(name) <= 11 else name[:10] + "\u2026").upper()))
         )
-        parts.append('<rect x="%d" y="%d" width="5" height="5" fill="%s"/>' % (x, y + 12, shades[i]))
-        parts.append(caption(x + 12, y + 18, name if len(name) <= 14 else name[:13] + "\u2026", 9.5))
+        parts.append(meter(122, 258, y - 6, slots, max(1, int(round(slots * share))), shades[i], 2.0, i))
+        parts.append(
+            '<text x="309" y="%d" fill="%s" font-family="%s" font-size="12" font-weight="600" text-anchor="end">%.1f'
+            '<tspan dx="2" fill="%s" font-size="8.5" font-weight="400">%%</tspan></text>' % (y, TEXT, SANS, 100.0 * share, MUTED)
+        )
     return svg(w, h, "\n".join(parts), "Most used languages")
 
 
 def activity_card(user, weeks):
     total = user["contributionsCollection"]["contributionCalendar"]["totalContributions"]
-    cell, gap = 11, 3
-    step = cell + gap
-    left, top = 54, 78
-    w = left + len(weeks) * step + 30
+    cell, step = 11, 14
+    left, top = 58, 82
+    w = left + len(weeks) * step + 24
     h = top + 7 * step + 44
-    parts = [frame(w, h, "Activity")]
-    parts.append(
-        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="12" text-anchor="end">'
-        "%d contributions in the last year</text>" % (w - 24, MUTED, SANS, total)
-    )
+    right, bottom = left + len(weeks) * step, top + 7 * step
+    cycle, flight = 12.0, 0.6  # seconds per loop, and the part of it spent flying
+    start, end = left - 60, right + 60
+    parts = [
+        '<defs><linearGradient id="sweep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+        '<radialGradient id="halo"><stop offset="0.3" stop-color="#fff" stop-opacity="0.35"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        '<clipPath id="card"><rect x="1" y="1" width="%d" height="%d"/></clipPath></defs>'
+        "<style>"
+        ".fly{animation:fly %.0fs linear infinite}"
+        "@keyframes fly{0%%{transform:translateX(%dpx)}%.0f%%,100%%{transform:translateX(%dpx)}}"
+        ".day{transform-box:fill-box;transform-origin:center;animation:pop %.0fs ease-out infinite}"
+        "@keyframes pop{0%%,8%%,100%%{transform:scale(1)}1.5%%{transform:scale(1.22)}}"
+        "@media (prefers-reduced-motion:reduce){.fly{display:none}.day{animation:none}}"
+        "</style>" % (w - 2, h - 2, cycle, start, flight * 100, end, cycle),
+        frame(w, h, "Activity"),
+        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10.5" letter-spacing="1.2" text-anchor="end">'
+        '<tspan fill="%s" font-size="13" font-weight="600" letter-spacing="0">%d</tspan> CONTRIBUTIONS IN THE LAST YEAR</text>'
+        % (w - 24, MUTED, SANS, TEXT, total),
+        # The searchlight; its bat is drawn last, above the days.
+        '<g clip-path="url(#card)"><g class="fly"><path d="M-3 %d L-46 %d H46 L3 %d Z" fill="url(#sweep)"/>'
+        '<path d="M-2 %d L-24 %d H24 L2 %d Z" fill="url(#sweep)"/></g></g>'
+        % ((top - 22, bottom + 6, top - 22) * 2),
+    ]
     labels = []
     last_month = None
     for wi, week in enumerate(weeks):
@@ -408,41 +546,50 @@ def activity_card(user, weeks):
                 labels.append((wi, last_month))
     for wi, month in labels:
         name = datetime.date(2000, int(month), 1).strftime("%b")
-        parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="10">%s</text>'
-            % (left + wi * step, top - 8, MUTED, SANS, name)
-        )
-    for wi, week in enumerate(weeks):
-        days = week["contributionDays"]
-        for d in days:
-            wd = (datetime.date.fromisoformat(d["date"]).weekday() + 1) % 7  # Sunday first
-            parts.append(
-                '<rect x="%d" y="%d" width="%d" height="%d" fill="%s"><title>%s: %d</title></rect>'
-                % (left + wi * step, top + wd * step, cell, cell,
-                   LEVELS.get(d["contributionLevel"], LEVELS["NONE"]), d["date"], d["contributionCount"])
-            )
+        parts.append(caption(left + wi * step, top - 12, name, 9))
     for wd, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
-        parts.append(
-            '<text x="24" y="%d" fill="%s" font-family="%s" font-size="10">%s</text>'
-            % (top + wd * step + 9, MUTED, SANS, name)
-        )
-    ly = top + 7 * step + 20
-    lx = w - 24 - 5 * step - 34
+        parts.append(caption(24, top + wd * step + 9, name, 9))
+
+    # Quiet days are dots. Active days are lit windows that pop as the light passes.
+    busiest = None
+    halos, cells = [], []
+    for wi, week in enumerate(weeks):
+        for d in week["contributionDays"]:
+            wd = (datetime.date.fromisoformat(d["date"]).weekday() + 1) % 7  # Sunday first
+            x, y = left + wi * step, top + wd * step
+            count = d["contributionCount"]
+            note = "<title>%s: %d</title>" % (d["date"], count)
+            if not count:
+                cells.append('<rect x="%d" y="%d" width="3" height="3" fill="#2c2c2c">%s</rect>' % (x + 4, y + 4, note))
+                continue
+            if busiest is None or count >= busiest["contributionCount"]:
+                busiest = d
+            if d["contributionLevel"] == "FOURTH_QUARTILE":
+                halos.append('<circle cx="%.1f" cy="%.1f" r="15" fill="url(#halo)"/>' % (x + cell / 2.0, y + cell / 2.0))
+            delay = cycle * flight * (x - start) / (end - start)
+            cells.append(
+                '<rect class="day" style="animation-delay:%.2fs" x="%d" y="%d" width="%d" height="%d" fill="%s">%s</rect>'
+                % (delay, x, y, cell, cell, LEVELS.get(d["contributionLevel"], LEVELS["FIRST_QUARTILE"]), note)
+            )
+    parts += halos + cells
     parts.append(
-        '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="10" text-anchor="end">Less</text>'
-        % (lx - 6, ly + 9, MUTED, SANS)
+        '<g clip-path="url(#card)"><g class="fly"><path d="%s" transform="translate(-14 %d) rotate(-6) scale(1.3)" fill="#fff"/></g></g>'
+        % (BAT, top - 28)
     )
-    for i, key in enumerate(LEVELS):
+
+    ly = bottom + 18
+    foot = "Updated " + datetime.date.today().isoformat()
+    if busiest:
+        when = datetime.date.fromisoformat(busiest["date"])
+        foot = "Busiest day  %s %d  \u00b7  %d contributions  \u00b7  %s" % (
+            when.strftime("%b"), when.day, busiest["contributionCount"], foot)
+    parts.append(caption(24, ly + 9, foot, 9))
+    lx = right - 5 * step - 40
+    parts.append(caption(lx - 36, ly + 9, "Less", 9))
+    parts.append('<rect x="%d" y="%d" width="3" height="3" fill="#2c2c2c"/>' % (lx + 4, ly + 4))
+    for i, key in enumerate(list(LEVELS)[1:], 1):
         parts.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (lx + i * step, ly, cell, cell, LEVELS[key]))
-    parts.append(
-        '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="10">More</text>'
-        % (lx + 5 * step + 4, ly + 9, MUTED, SANS)
-    )
-    updated = datetime.date.today().isoformat()
-    parts.append(
-        '<text x="24" y="%d" fill="#6a6a6a" font-family="%s" font-size="10">Updated %s</text>'
-        % (ly + 9, SANS, updated)
-    )
+    parts.append(caption(lx + 5 * step + 6, ly + 9, "More", 9))
     return svg(w, h, "\n".join(parts), "Contribution activity")
 
 
