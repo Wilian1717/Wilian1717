@@ -16,16 +16,16 @@
 <p align="center"><img src="assets/divider.svg" width="60%" alt=""></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Laravel-0e1014?style=flat-square&logo=laravel&logoColor=D4A72C" alt="Laravel">
-  <img src="https://img.shields.io/badge/PHP-0e1014?style=flat-square&logo=php&logoColor=D4A72C" alt="PHP">
-  <img src="https://img.shields.io/badge/Alpine.js-0e1014?style=flat-square&logo=alpinedotjs&logoColor=D4A72C" alt="Alpine.js">
-  <img src="https://img.shields.io/badge/Next.js-0e1014?style=flat-square&logo=nextdotjs&logoColor=D4A72C" alt="Next.js">
-  <img src="https://img.shields.io/badge/React-0e1014?style=flat-square&logo=react&logoColor=D4A72C" alt="React">
-  <img src="https://img.shields.io/badge/TypeScript-0e1014?style=flat-square&logo=typescript&logoColor=D4A72C" alt="TypeScript">
-  <img src="https://img.shields.io/badge/Supabase-0e1014?style=flat-square&logo=supabase&logoColor=D4A72C" alt="Supabase">
-  <img src="https://img.shields.io/badge/PostgreSQL-0e1014?style=flat-square&logo=postgresql&logoColor=D4A72C" alt="PostgreSQL">
-  <img src="https://img.shields.io/badge/Python-0e1014?style=flat-square&logo=python&logoColor=D4A72C" alt="Python">
-  <img src="https://img.shields.io/badge/Claude_Code-0e1014?style=flat-square&logo=claude&logoColor=D4A72C" alt="Claude Code">
+  <img src="https://img.shields.io/badge/Laravel-0a0a0a?style=flat-square&logo=laravel&logoColor=FFFFFF" alt="Laravel">
+  <img src="https://img.shields.io/badge/PHP-0a0a0a?style=flat-square&logo=php&logoColor=FFFFFF" alt="PHP">
+  <img src="https://img.shields.io/badge/Alpine.js-0a0a0a?style=flat-square&logo=alpinedotjs&logoColor=FFFFFF" alt="Alpine.js">
+  <img src="https://img.shields.io/badge/Next.js-0a0a0a?style=flat-square&logo=nextdotjs&logoColor=FFFFFF" alt="Next.js">
+  <img src="https://img.shields.io/badge/React-0a0a0a?style=flat-square&logo=react&logoColor=FFFFFF" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-0a0a0a?style=flat-square&logo=typescript&logoColor=FFFFFF" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Supabase-0a0a0a?style=flat-square&logo=supabase&logoColor=FFFFFF" alt="Supabase">
+  <img src="https://img.shields.io/badge/PostgreSQL-0a0a0a?style=flat-square&logo=postgresql&logoColor=FFFFFF" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Python-0a0a0a?style=flat-square&logo=python&logoColor=FFFFFF" alt="Python">
+  <img src="https://img.shields.io/badge/Claude_Code-0a0a0a?style=flat-square&logo=claude&logoColor=FFFFFF" alt="Claude Code">
 </p>
 
 <p align="center"><sub>Cards update daily from my public GitHub activity.</sub></p>

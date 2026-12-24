@@ -15,23 +15,27 @@ from xml.sax.saxutils import escape
 LOGIN = os.environ.get("PROFILE_LOGIN", "Wilian1717")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 
-# Palette: night black and signal gold.
-BG = "#0b0c0f"
-PANEL = "#0e1014"
-BORDER = "#23262d"
-TEXT = "#ece9e1"
-MUTED = "#8d919a"
-GOLD = "#d4a72c"
-GOLD_SOFT = "#e3b341"
+# Profile 2, "Noir": black, white and grey only.
+# Profile 1 (black and gold) is kept on the profile-1 branch.
+PANEL = "#060606"
+BORDER = "#2b2b2b"
+TEXT = "#f5f5f5"
+MUTED = "#8f8f8f"
+ACCENT = "#ffffff"
 LEVELS = {
-    "NONE": "#16191e",
-    "FIRST_QUARTILE": "#3d3114",
-    "SECOND_QUARTILE": "#6e5518",
-    "THIRD_QUARTILE": "#a8801f",
-    "FOURTH_QUARTILE": "#e3b341",
+    "NONE": "#161616",
+    "FIRST_QUARTILE": "#3a3a3a",
+    "SECOND_QUARTILE": "#6b6b6b",
+    "THIRD_QUARTILE": "#a6a6a6",
+    "FOURTH_QUARTILE": "#ffffff",
 }
 SANS = "'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif"
-SERIF = "Georgia, 'Times New Roman', serif"
+LIGHT = "'Segoe UI Light', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+
+BAT = (
+    "M0 0 C3 -3 7 -4 10 -1 C11 -3 12 -3 13 -1 C16 -4 20 -3 23 0 "
+    "C20 -1 18 1 17 3 C15 1 13 2 11.5 4 C10 2 8 1 6 3 C5 1 3 -1 0 0 Z"
+)
 
 QUERY = """
 query($login: String!) {
@@ -86,111 +90,125 @@ def svg(width, height, inner, label):
     )
 
 
+def corners(width, height, inset, size):
+    out = []
+    a, b, c = inset, width - inset, height - inset
+    for cx, cy, dx, dy in ((a, a, 1, 1), (b, a, -1, 1), (a, c, 1, -1), (b, c, -1, -1)):
+        out.append(
+            '<path d="M%.1f %.1f H%.1f M%.1f %.1f V%.1f" stroke="%s"/>'
+            % (cx, cy, cx + size * dx, cx, cy, cy + size * dy, ACCENT)
+        )
+    return "".join(out)
+
+
 def frame(width, height, title):
     return (
-        '<rect x="0.5" y="0.5" width="%d" height="%d" rx="10" fill="%s" stroke="%s"/>'
-        '<text x="24" y="36" fill="%s" font-family="%s" font-size="12" '
-        'letter-spacing="3" font-weight="600">%s</text>'
-        '<line x1="24" y1="48" x2="60" y2="48" stroke="%s" stroke-width="1.5"/>'
-        % (width - 1, height - 1, PANEL, BORDER, GOLD, SANS, escape(title.upper()), GOLD)
+        '<rect x="0.5" y="0.5" width="%d" height="%d" fill="%s" stroke="%s"/>%s'
+        '<path d="%s" transform="translate(24 32)" fill="%s"/>'
+        '<text x="56" y="36" fill="%s" font-family="%s" font-size="12" '
+        'letter-spacing="4" font-weight="600">%s</text>'
+        % (width - 1, height - 1, PANEL, BORDER, corners(width, height, 0.5, 12),
+           BAT, ACCENT, ACCENT, SANS, escape(title.upper()))
     )
 
 
 # ---------------------------------------------------------------- banner
 
-BAT = (
-    "M0 0 C3 -3 7 -4 10 -1 C11 -3 12 -3 13 -1 C16 -4 20 -3 23 0 "
-    "C20 -1 18 1 17 3 C15 1 13 2 11.5 4 C10 2 8 1 6 3 C5 1 3 -1 0 0 Z"
+# A cloaked watcher; the origin is the point where the cape meets the roof.
+WATCHER = (
+    "M-7 -64 L-5.5 -76 L-2.5 -69 H2.5 L5.5 -76 L7 -64 C7 -60 6 -57 5 -55 "
+    "C13 -53 18 -48 19 -40 C21 -26 25 -12 34 0 C28 -3 24 -2 20 2 C15 -2 10 -2 6 2 "
+    "C2 -2 -3 -2 -7 2 C-11 -2 -16 -2 -21 2 C-20 -14 -20 -28 -18 -40 "
+    "C-17 -48 -12 -53 -5 -55 C-6 -57 -7 -60 -7 -64 Z"
 )
 
 
 def banner():
     w, h = 1200, 300
-    rnd = random.Random(1717)
+    rnd = random.Random(39)
+    mx, my, mr = 930, 150, 128
     parts = [
         "<defs>"
-        '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0" stop-color="#06070a"/><stop offset="1" stop-color="#111318"/>'
-        "</linearGradient>"
-        '<radialGradient id="glow"><stop offset="0" stop-color="#f3ecd6" stop-opacity="0.22"/>'
-        '<stop offset="1" stop-color="#f3ecd6" stop-opacity="0"/></radialGradient>'
-        '<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0">'
-        '<stop offset="0" stop-color="%s" stop-opacity="0.22"/>'
-        '<stop offset="1" stop-color="%s" stop-opacity="0"/></linearGradient>'
-        "</defs>" % (GOLD, GOLD),
+        '<radialGradient id="glow"><stop offset="0.4" stop-color="#fff" stop-opacity="0.26"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        '<radialGradient id="moon" cx="0.42" cy="0.36" r="0.7"><stop offset="0" stop-color="#fff"/>'
+        '<stop offset="0.7" stop-color="#e4e4e4"/><stop offset="1" stop-color="#b4b4b4"/></radialGradient>'
+        '<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/>'
+        '<stop offset="1" stop-color="#0c0c0c"/></linearGradient>'
+        '<clipPath id="view"><rect width="1200" height="300"/></clipPath>'
+        "</defs>"
         "<style>"
-        ".beam{transform-origin:905px 300px;animation:sweep 14s ease-in-out infinite}"
-        "@keyframes sweep{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}}"
-        ".lit{animation:lit 6s ease-in-out infinite}"
-        "@keyframes lit{0%,100%{opacity:.55}50%{opacity:.15}}"
+        ".rain{animation:rain 1.6s linear infinite}"
+        "@keyframes rain{to{transform:translate(-60px,300px)}}"
+        ".fly{animation:fly 7s ease-in-out infinite}"
+        "@keyframes fly{50%{transform:translate(-8px,-6px)}}"
+        "@media (prefers-reduced-motion:reduce){.rain,.fly{animation:none}}"
         "</style>",
-        '<rect width="%d" height="%d" fill="url(#sky)"/>' % (w, h),
+        '<g clip-path="url(#view)"><rect width="1200" height="300" fill="#000"/>',
+        '<circle cx="%d" cy="%d" r="300" fill="url(#glow)"/>' % (mx, my),
+        '<circle cx="%d" cy="%d" r="%d" fill="url(#moon)"/>' % (mx, my, mr),
     ]
-    for _ in range(70):
-        x, y = rnd.uniform(0, w), rnd.uniform(0, 170)
-        parts.append(
-            '<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#cfd3dc" opacity="%.2f"/>'
-            % (x, y, rnd.uniform(0.4, 1.1), rnd.uniform(0.15, 0.55))
-        )
-    parts.append('<circle cx="1030" cy="88" r="130" fill="url(#glow)"/>')
-    parts.append('<circle cx="1030" cy="88" r="36" fill="#ebe5d2" opacity="0.92"/>')
-    parts.append('<path class="beam" d="M897 300 L835 -20 L975 -20 L913 300 Z" fill="url(#beam)"/>')
-    # Bats: one across the moon, two far away.
-    parts.append('<path d="%s" transform="translate(1016 84) scale(1.3)" fill="#0b0c0f"/>' % BAT)
-    parts.append('<path d="%s" transform="translate(930 52) scale(0.6)" fill="#2a2d34"/>' % BAT)
-    parts.append('<path d="%s" transform="translate(1098 132) scale(0.5)" fill="#2a2d34"/>' % BAT)
+    for dx, dy, r in ((-58, -42, 24), (-20, -72, 13), (48, -54, 30), (70, 8, 17), (-76, 18, 15), (6, -14, 10)):
+        parts.append('<circle cx="%d" cy="%d" r="%d" fill="#9a9a9a" opacity="0.2"/>' % (mx + dx, my + dy, r))
 
-    # Skyline: low under the text on the left, taller on the right.
-    x = 0
-    lit = 0
-    while x < w:
-        bw = rnd.randint(26, 64)
-        top = 92 if x < 720 else 165
-        bh = rnd.randint(36, top)
-        y = h - bh
-        parts.append('<rect x="%d" y="%d" width="%d" height="%d" fill="#050608"/>' % (x, y, bw, bh))
-        if rnd.random() < 0.25:
-            parts.append(
-                '<rect x="%d" y="%d" width="2" height="%d" fill="#050608"/>'
-                % (x + bw // 2, y - rnd.randint(8, 22), 22)
-            )
-        for wy in range(y + 8, h - 6, 10):
-            for wx in range(x + 5, x + bw - 5, 8):
-                if rnd.random() < 0.06:
-                    cls = ' class="lit"' if lit % 9 == 0 else ""
-                    lit += 1
-                    parts.append(
-                        '<rect%s x="%d" y="%d" width="3" height="4" fill="%s" opacity="%.2f"/>'
-                        % (cls, wx, wy, GOLD, rnd.uniform(0.25, 0.6))
-                    )
-        x += bw + rnd.randint(0, 4)
+    # Two rows of rooftops: a grey one far away, a black one in front.
+    for fill, low, high, spire in (("url(#far)", 30, 84, 0.3), ("#000", 14, 52, 0.45)):
+        x = -10
+        while x < w:
+            bw = rnd.randint(26, 58)
+            y = h - rnd.randint(low, high if x > 560 else high * 2 // 3)
+            d = "M%d 300 V%d" % (x, y)
+            if rnd.random() < spire:
+                d += " L%d %d L%d %d" % (x + bw // 2, y - rnd.randint(14, 28), x + bw, y)
+            else:
+                d += " H%d" % (x + bw)
+            parts.append('<path d="%s V300 Z" fill="%s"/>' % (d, fill))
+            x += bw + rnd.randint(-2, 5)
 
-    # Text.
-    parts.append(
-        '<text x="80" y="128" fill="%s" font-family="%s" font-size="62" '
-        'letter-spacing="16">WILIAN</text>' % (TEXT, SERIF)
-    )
-    parts.append('<line x1="83" y1="150" x2="240" y2="150" stroke="%s" stroke-width="1.5"/>' % GOLD)
-    parts.append(
-        '<text x="82" y="180" fill="%s" font-family="%s" font-size="13" letter-spacing="4">'
-        "FULL-STACK DEVELOPER  \u00b7  SECURE BY DESIGN</text>" % (MUTED, SANS)
-    )
-    # Thin frame with gold corners.
-    parts.append('<rect x="14.5" y="14.5" width="%d" height="%d" fill="none" stroke="#1c1f25"/>' % (w - 29, h - 29))
-    for cx, cy, dx, dy in ((14, 14, 1, 1), (w - 14, 14, -1, 1), (14, h - 14, 1, -1), (w - 14, h - 14, -1, -1)):
+    # The tower in front of the moon, with the watcher on top.
+    parts.append('<path d="M888 300 V236 H880 V226 H972 V236 H964 V300 Z" fill="#000"/>')
+    parts.append('<path d="%s" transform="translate(922 226) scale(1.15)" fill="#000"/>' % WATCHER)
+
+    # Bats leave the moon and fade towards the name.
+    for x, y, scale, shade in (
+        (984, 92, 1.7, "#000"), (872, 74, 1.3, "#000"), (840, 128, 1.0, "#000"),
+        (762, 62, 1.5, "#e0e0e0"), (716, 112, 1.0, "#a8a8a8"), (668, 50, 0.9, "#8a8a8a"),
+        (622, 92, 0.7, "#666"), (574, 56, 0.5, "#4a4a4a"),
+    ):
         parts.append(
-            '<path d="M%d %d L%d %d M%d %d L%d %d" stroke="%s" stroke-width="1.5"/>'
-            % (cx, cy, cx + 22 * dx, cy, cx, cy, cx, cy + 22 * dy, GOLD)
+            '<g class="fly" style="animation-delay:-%.1fs"><path d="%s" '
+            'transform="translate(%d %d) rotate(-8) scale(%.1f)" fill="%s"/></g>'
+            % (rnd.uniform(0, 7), BAT, x, y, scale, shade)
         )
+
+    # Rain: two copies stacked so the loop has no gap.
+    drops = []
+    for _ in range(60):
+        x, y, n = rnd.randint(0, w + 60), rnd.randint(0, 299), rnd.randint(8, 18)
+        for k in (0, 1):
+            drops.append("M%.1f %d l%.1f %d" % (x + 60 * k, y - 300 * k, -n / 5.0, n))
+    parts.append('<path class="rain" d="%s" stroke="#fff" stroke-width="0.7" opacity="0.2"/>' % " ".join(drops))
+
+    parts.append(
+        '<text x="78" y="140" fill="%s" font-family="%s" font-size="68" font-weight="300" '
+        'letter-spacing="24">WILIAN</text>' % (TEXT, LIGHT)
+    )
+    parts.append('<path d="M82 166 H200 M242 166 H360" stroke="#777"/>')
+    parts.append('<path d="%s" transform="translate(208 165) scale(1.13)" fill="%s"/>' % (BAT, ACCENT))
+    parts.append(
+        '<text x="82" y="198" fill="#b5b5b5" font-family="%s" font-size="13" letter-spacing="4">'
+        "FULL-STACK DEVELOPER  \u00b7  SECURE BY DESIGN</text>" % SANS
+    )
+    parts.append('</g><rect x="0.5" y="0.5" width="1199" height="299" fill="none" stroke="%s"/>' % BORDER)
+    parts.append(corners(w, h, 0.5, 26))
     return svg(w, h, "\n".join(parts), "Wilian, full-stack developer")
 
 
 def divider():
     w, h = 900, 24
     inner = (
-        '<line x1="0" y1="12" x2="430" y2="12" stroke="#2a2d34"/>'
-        '<path d="M450 5 L457 12 L450 19 L443 12 Z" fill="none" stroke="%s"/>'
-        '<line x1="470" y1="12" x2="900" y2="12" stroke="#2a2d34"/>' % GOLD
+        '<path d="M0 12 H420 M480 12 H900" stroke="#3a3a3a"/>'
+        '<path d="%s" transform="translate(431 11) scale(1.65)" fill="#9a9a9a"/>' % BAT
     )
     return svg(w, h, inner, "divider")
 
@@ -241,8 +259,8 @@ def stats_card(user, days):
         if unit:
             suffix = '<tspan dx="6" fill="%s" font-family="%s" font-size="12">%s</tspan>' % (MUTED, SANS, unit)
         parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="28">%s%s</text>'
-            % (x, y, GOLD_SOFT if i == 0 else TEXT, SERIF, escape(str(value)), suffix)
+            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="30" font-weight="300">%s%s</text>'
+            % (x, y, TEXT, LIGHT, escape(str(value)), suffix)
         )
         parts.append(
             '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2">%s</text>'
@@ -262,7 +280,7 @@ def languages_card(user):
     top = sorted(sizes.items(), key=lambda kv: -kv[1])[:5]
     w, h = 495, 195
     parts = [frame(w, h, "Languages")]
-    shades = [GOLD_SOFT, "#c9992a", "#a8801f", "#86661b", "#6e5518"]
+    shades = ["#ffffff", "#cfcfcf", "#a0a0a0", "#777777", "#555555"]
     track = 300
     for i, (name, size) in enumerate(top):
         y = 76 + i * 24
@@ -271,10 +289,10 @@ def languages_card(user):
             '<text x="24" y="%d" fill="%s" font-family="%s" font-size="12">%s</text>'
             % (y + 4, TEXT, SANS, escape(name))
         )
-        parts.append('<rect x="130" y="%d" width="%d" height="6" rx="3" fill="#1b1e24"/>' % (y - 3, track))
+        parts.append('<rect x="130" y="%d" width="%d" height="3" fill="#1e1e1e"/>' % (y - 1, track))
         parts.append(
-            '<rect x="130" y="%d" width="%.1f" height="6" rx="3" fill="%s"/>'
-            % (y - 3, max(6.0, track * pct / 100.0), shades[i])
+            '<rect x="130" y="%d" width="%.1f" height="3" fill="%s"/>'
+            % (y - 1, max(6.0, track * pct / 100.0), shades[i])
         )
         parts.append(
             '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="12" text-anchor="end">%.1f%%</text>'
@@ -316,7 +334,7 @@ def activity_card(user, weeks):
         for d in days:
             wd = (datetime.date.fromisoformat(d["date"]).weekday() + 1) % 7  # Sunday first
             parts.append(
-                '<rect x="%d" y="%d" width="%d" height="%d" rx="2" fill="%s"><title>%s: %d</title></rect>'
+                '<rect x="%d" y="%d" width="%d" height="%d" fill="%s"><title>%s: %d</title></rect>'
                 % (left + wi * step, top + wd * step, cell, cell,
                    LEVELS.get(d["contributionLevel"], LEVELS["NONE"]), d["date"], d["contributionCount"])
             )
@@ -332,14 +350,14 @@ def activity_card(user, weeks):
         % (lx - 6, ly + 9, MUTED, SANS)
     )
     for i, key in enumerate(LEVELS):
-        parts.append('<rect x="%d" y="%d" width="%d" height="%d" rx="2" fill="%s"/>' % (lx + i * step, ly, cell, cell, LEVELS[key]))
+        parts.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (lx + i * step, ly, cell, cell, LEVELS[key]))
     parts.append(
         '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="10">More</text>'
         % (lx + 5 * step + 4, ly + 9, MUTED, SANS)
     )
     updated = datetime.date.today().isoformat()
     parts.append(
-        '<text x="24" y="%d" fill="#5c6069" font-family="%s" font-size="10">Updated %s</text>'
+        '<text x="24" y="%d" fill="#6a6a6a" font-family="%s" font-size="10">Updated %s</text>'
         % (ly + 9, SANS, updated)
     )
     return svg(w, h, "\n".join(parts), "Contribution activity")

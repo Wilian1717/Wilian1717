@@ -1,3 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="24" viewBox="0 0 900 24" role="img" aria-label="divider">
-<line x1="0" y1="12" x2="430" y2="12" stroke="#2a2d34"/><path d="M450 5 L457 12 L450 19 L443 12 Z" fill="none" stroke="#d4a72c"/><line x1="470" y1="12" x2="900" y2="12" stroke="#2a2d34"/>
+<path d="M0 12 H420 M480 12 H900" stroke="#3a3a3a"/><path d="M0 0 C3 -3 7 -4 10 -1 C11 -3 12 -3 13 -1 C16 -4 20 -3 23 0 C20 -1 18 1 17 3 C15 1 13 2 11.5 4 C10 2 8 1 6 3 C5 1 3 -1 0 0 Z" transform="translate(431 11) scale(1.65)" fill="#9a9a9a"/>
 </svg>
