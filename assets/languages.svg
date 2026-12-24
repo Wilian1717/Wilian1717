@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195" role="img" aria-label="Most used languages">
+<rect x="0.5" y="0.5" width="494" height="194" rx="10" fill="#0e1014" stroke="#23262d"/><text x="24" y="36" fill="#d4a72c" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" letter-spacing="3" font-weight="600">LANGUAGES</text><line x1="24" y1="48" x2="60" y2="48" stroke="#d4a72c" stroke-width="1.5"/>
+<text x="24" y="80" fill="#ece9e1" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">TypeScript</text>
+<rect x="130" y="73" width="300" height="6" rx="3" fill="#1b1e24"/>
+<rect x="130" y="73" width="165.4" height="6" rx="3" fill="#e3b341"/>
+<text x="471" y="80" fill="#8d919a" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end">55.1%</text>
+<text x="24" y="104" fill="#ece9e1" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">Python</text>
+<rect x="130" y="97" width="300" height="6" rx="3" fill="#1b1e24"/>
+<rect x="130" y="97" width="103.1" height="6" rx="3" fill="#c9992a"/>
+<text x="471" y="104" fill="#8d919a" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end">34.4%</text>
+<text x="24" y="128" fill="#ece9e1" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">PHP</text>
+<rect x="130" y="121" width="300" height="6" rx="3" fill="#1b1e24"/>
+<rect x="130" y="121" width="22.6" height="6" rx="3" fill="#a8801f"/>
+<text x="471" y="128" fill="#8d919a" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end">7.5%</text>
+<text x="24" y="152" fill="#ece9e1" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">MATLAB</text>
+<rect x="130" y="145" width="300" height="6" rx="3" fill="#1b1e24"/>
+<rect x="130" y="145" width="6.0" height="6" rx="3" fill="#86661b"/>
+<text x="471" y="152" fill="#8d919a" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end">1.3%</text>
+<text x="24" y="176" fill="#ece9e1" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">CSS</text>
+<rect x="130" y="169" width="300" height="6" rx="3" fill="#1b1e24"/>
+<rect x="130" y="169" width="6.0" height="6" rx="3" fill="#6e5518"/>
+<text x="471" y="176" fill="#8d919a" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end">0.7%</text>
+</svg>
