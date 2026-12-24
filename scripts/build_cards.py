@@ -195,7 +195,7 @@ def banner():
     parts.append('<line x1="83" y1="150" x2="240" y2="150" stroke="%s" stroke-width="1.5"/>' % GOLD)
     parts.append(
         '<text x="82" y="180" fill="%s" font-family="%s" font-size="13" letter-spacing="4">'
-        "WEB DEVELOPER  \u00b7  SECURITY-MINDED  \u00b7  JAKARTA</text>" % (MUTED, SANS)
+        "WEB DEVELOPER  \u00b7  SECURITY-MINDED</text>" % (MUTED, SANS)
     )
     # Thin frame with gold corners.
     parts.append('<rect x="14.5" y="14.5" width="%d" height="%d" fill="none" stroke="#1c1f25"/>' % (w - 29, h - 29))
@@ -204,7 +204,7 @@ def banner():
             '<path d="M%d %d L%d %d M%d %d L%d %d" stroke="%s" stroke-width="1.5"/>'
             % (cx, cy, cx + 22 * dx, cy, cx, cy, cx, cy + 22 * dy, GOLD)
         )
-    return svg(w, h, "\n".join(parts), "Wilian, web developer in Jakarta")
+    return svg(w, h, "\n".join(parts), "Wilian, web developer")
 
 
 def divider():

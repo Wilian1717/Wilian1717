@@ -1,10 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg" width="100%" alt="Wilian, web developer in Jakarta">
+  <img src="assets/banner.svg" width="100%" alt="Wilian, web developer">
 </p>
 
 <p align="center">
-  I build websites with Laravel and Next.js, and I care about the part most people skip: keeping them secure.<br>
-  Right now I'm working on <a href="https://github.com/Wilian1717/AEGIS">Aegis</a>, a skill that makes Claude write safer code.
+  I build websites with Laravel and Next.js, and I care about the part most people skip: keeping them secure.
 </p>
 
 <p align="center"><img src="assets/divider.svg" width="60%" alt=""></p>
