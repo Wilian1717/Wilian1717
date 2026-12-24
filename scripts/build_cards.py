@@ -114,80 +114,145 @@ def frame(width, height, title):
 
 # ---------------------------------------------------------------- banner
 
-# A cloaked watcher; the origin is the point where the cape meets the roof.
-WATCHER = (
-    "M-7 -64 L-5.5 -76 L-2.5 -69 H2.5 L5.5 -76 L7 -64 C7 -60 6 -57 5 -55 "
-    "C13 -53 18 -48 19 -40 C21 -26 25 -12 34 0 C28 -3 24 -2 20 2 C15 -2 10 -2 6 2 "
-    "C2 -2 -3 -2 -7 2 C-11 -2 -16 -2 -21 2 C-20 -14 -20 -28 -18 -40 "
-    "C-17 -48 -12 -53 -5 -55 C-6 -57 -7 -60 -7 -64 Z"
+# The right half of the bat in the signal, x measured from its centre line.
+SIGNAL = (
+    "M-0.5 -9 H2 L6 -21 L10 -10 C16 -8 21 -12 22 -22 C38 -22 54 -13 62 4 "
+    "C53 -2 44 0 39 9 C33 3 25 4 20 13 C14 9 5 13 0 27 H-0.5 Z"
 )
+
+# The watcher on the roof. The origin is between his feet. The cape hangs behind
+# the body: solid, with faint folds, so it reads as heavy cloth.
+WATCHER = (
+    "M-4.6 -94 L-5.6 -103 L-5 -116 L-2.3 -107 H2.3 L5 -116 L5.6 -103 L4.6 -94 "
+    "C7 -91 14 -90 18 -85 C21 -78 20 -68 17 -58 C14 -52 11 -50 10 -44 C13 -30 13 -14 14 0 "
+    "H6.5 L5 -26 L0.5 -40 L-4 -26 L-5.5 0 H-13 C-12 -14 -12 -30 -9 -44 "
+    "C-10 -50 -13 -52 -16 -58 C-19 -68 -20 -78 -18 -85 C-14 -90 -7 -91 -4.6 -94 Z"
+)
+CAPE = (
+    "M-17 -86 C-21 -66 -22 -34 -27 -2 C-23 -6 -18 -6 -14 -1 C-9 -6 -4 -6 0 -1 C4 -6 9 -6 13 -1 "
+    "C17 -7 22 -8 27 -4 C30 -10 35 -12 41 -9 C42 -14 46 -18 53 -19 "
+    "C43 -24 36 -34 31 -48 C27 -60 25 -76 17 -86 Z"
+)
+CAPE_FOLDS = "M19 -78 C23 -54 30 -30 41 -10 M18 -66 C20 -44 23 -22 27 -5"
+# His lit side, facing the signal.
+RIM = "M-5 -116 L-5.6 -103 L-4.6 -94 C-7 -91 -14 -90 -18 -85 C-21 -66 -22 -34 -27 -2"
 
 
 def banner():
     w, h = 1200, 300
     rnd = random.Random(39)
-    mx, my, mr = 930, 150, 128
+    lx, ly = 668, 246        # searchlight
+    sx, sy, sr = 945, 104, 80  # signal on the clouds
+    dist = ((sx - lx) ** 2 + (sy - ly) ** 2) ** 0.5
+    nx, ny = (ly - sy) / dist, (sx - lx) / dist
+
+    def beam(near, far, opacity):
+        return '<path d="M%.1f %.1f L%.1f %.1f L%.1f %.1f L%.1f %.1f Z" fill="url(#beam)" opacity="%.2f"/>' % (
+            lx - nx * near, ly - ny * near, sx - nx * far, sy - ny * far,
+            sx + nx * far, sy + ny * far, lx + nx * near, ly + ny * near, opacity)
+
     parts = [
         "<defs>"
-        '<radialGradient id="glow"><stop offset="0.4" stop-color="#fff" stop-opacity="0.26"/>'
+        '<radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/>'
+        '<stop offset="0.3" stop-color="#fff" stop-opacity="0.24"/>'
+        '<stop offset="0.65" stop-color="#fff" stop-opacity="0.06"/>'
         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
-        '<radialGradient id="moon" cx="0.42" cy="0.36" r="0.7"><stop offset="0" stop-color="#fff"/>'
-        '<stop offset="0.7" stop-color="#e4e4e4"/><stop offset="1" stop-color="#b4b4b4"/></radialGradient>'
-        '<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/>'
-        '<stop offset="1" stop-color="#0c0c0c"/></linearGradient>'
+        '<radialGradient id="disc"><stop offset="0" stop-color="#fff"/><stop offset="0.75" stop-color="#ececec"/>'
+        '<stop offset="0.95" stop-color="#cfcfcf"/><stop offset="1" stop-color="#cfcfcf" stop-opacity="0"/></radialGradient>'
+        '<radialGradient id="light"><stop offset="0" stop-color="#fff" stop-opacity="0.13"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        '<radialGradient id="dark"><stop offset="0" stop-color="#000" stop-opacity="0.42"/>'
+        '<stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="%d" y1="%d" x2="%d" y2="%d">'
+        '<stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.3" stop-color="#fff" stop-opacity="0.4"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0.12"/></linearGradient>'
+        '<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232323"/>'
+        '<stop offset="1" stop-color="#0a0a0a"/></linearGradient>'
         '<clipPath id="view"><rect width="1200" height="300"/></clipPath>'
         "</defs>"
         "<style>"
         ".rain{animation:rain 1.6s linear infinite}"
         "@keyframes rain{to{transform:translate(-60px,300px)}}"
-        ".fly{animation:fly 7s ease-in-out infinite}"
-        "@keyframes fly{50%{transform:translate(-8px,-6px)}}"
-        "@media (prefers-reduced-motion:reduce){.rain,.fly{animation:none}}"
-        "</style>",
+        ".on{animation:on 9s ease-in-out infinite}"
+        "@keyframes on{0%%,100%%{opacity:1}46%%{opacity:.86}50%%{opacity:.72}53%%{opacity:.92}}"
+        "@media (prefers-reduced-motion:reduce){.rain,.on{animation:none}}"
+        "</style>" % (lx, ly, sx, sy),
         '<g clip-path="url(#view)"><rect width="1200" height="300" fill="#000"/>',
-        '<circle cx="%d" cy="%d" r="300" fill="url(#glow)"/>' % (mx, my),
-        '<circle cx="%d" cy="%d" r="%d" fill="url(#moon)"/>' % (mx, my, mr),
+        '<circle cx="%d" cy="%d" r="300" fill="url(#glow)"/>' % (sx, sy),
     ]
-    for dx, dy, r in ((-58, -42, 24), (-20, -72, 13), (48, -54, 30), (70, 8, 17), (-76, 18, 15), (6, -14, 10)):
-        parts.append('<circle cx="%d" cy="%d" r="%d" fill="#9a9a9a" opacity="0.2"/>' % (mx + dx, my + dy, r))
 
-    # Two rows of rooftops: a grey one far away, a black one in front.
-    for fill, low, high, spire in (("url(#far)", 30, 84, 0.3), ("#000", 14, 52, 0.45)):
-        x = -10
+    def clouds(count, spread_x, spread_y, fill):
+        for _ in range(count):
+            parts.append(
+                '<ellipse cx="%.0f" cy="%.0f" rx="%.0f" ry="%.0f" fill="url(#%s)"/>'
+                % (sx + rnd.uniform(-spread_x, spread_x), sy + rnd.gauss(0, spread_y),
+                   rnd.uniform(50, 120), rnd.uniform(14, 38), fill)
+            )
+
+    def towers(fill, low, high, windows):
+        x = -8
         while x < w:
-            bw = rnd.randint(26, 58)
-            y = h - rnd.randint(low, high if x > 560 else high * 2 // 3)
+            bw = rnd.randint(16, 40)
+            top = high if x > 720 else high // 2
+            y = h - rnd.randint(min(low, top - 8), top)
+            if 1020 < x < 1165:
+                y = max(y, 238)  # nothing rises behind the watcher
             d = "M%d 300 V%d" % (x, y)
-            if rnd.random() < spire:
-                d += " L%d %d L%d %d" % (x + bw // 2, y - rnd.randint(14, 28), x + bw, y)
-            else:
-                d += " H%d" % (x + bw)
-            parts.append('<path d="%s V300 Z" fill="%s"/>' % (d, fill))
-            x += bw + rnd.randint(-2, 5)
+            if rnd.random() < 0.4:
+                d += " h%d v-9 h%d v9" % (bw // 4, bw - 2 * (bw // 4))
+            d += " H%d V300 Z" % (x + bw)
+            if rnd.random() < 0.22 and not 1020 < x < 1165:
+                d += " M%d %d v-26 h1.2 v26 Z" % (x + bw // 2, y)
+            parts.append('<path d="%s" fill="%s"/>' % (d, fill))
+            if windows:
+                for wy in range(y + 8, h - 8, 9):
+                    for wx in range(x + 5, x + bw - 5, 7):
+                        if rnd.random() < 0.07:
+                            parts.append('<rect x="%d" y="%d" width="2" height="3" fill="#fff" opacity="%.2f"/>'
+                                         % (wx, wy, rnd.uniform(0.2, 0.55)))
+            x += bw + rnd.randint(0, 7)
 
-    # The tower in front of the moon, with the watcher on top.
-    parts.append('<path d="M888 300 V236 H880 V226 H972 V236 H964 V300 Z" fill="#000"/>')
-    parts.append('<path d="%s" transform="translate(922 226) scale(1.15)" fill="#000"/>' % WATCHER)
+    clouds(30, 170, 46, "light")
+    clouds(14, 190, 50, "dark")
+    towers("url(#far)", 40, 108, False)
+    parts.append('<g class="on">')
+    for near, far, opacity in ((6, sr - 1, 0.5), (5, sr * 0.86, 0.3), (4, sr * 0.68, 0.3), (3, sr * 0.45, 0.3)):
+        parts.append(beam(near, far, opacity))
+    parts.append('<circle cx="%d" cy="%d" r="%d" fill="url(#disc)"/>' % (sx, sy, sr))
+    for flip in (1, -1):
+        parts.append('<path d="%s" transform="translate(%d %d) scale(%.2f 1.14)" fill="#000"/>'
+                     % (SIGNAL, sx, sy, 1.14 * flip))
+    parts.append("</g>")
+    # Thin cloud drifting over the signal, so it sits in the sky and not on top of it.
+    for dx, dy, rx, ry in ((-58, 44, 110, 13), (52, -50, 100, 10), (70, 30, 90, 9)):
+        parts.append('<ellipse cx="%d" cy="%d" rx="%d" ry="%d" fill="url(#dark)"/>' % (sx + dx, sy + dy, rx, ry))
+    towers("#000", 14, 62, True)
 
-    # Bats leave the moon and fade towards the name.
-    for x, y, scale, shade in (
-        (984, 92, 1.7, "#000"), (872, 74, 1.3, "#000"), (840, 128, 1.0, "#000"),
-        (762, 62, 1.5, "#e0e0e0"), (716, 112, 1.0, "#a8a8a8"), (668, 50, 0.9, "#8a8a8a"),
-        (622, 92, 0.7, "#666"), (574, 56, 0.5, "#4a4a4a"),
-    ):
-        parts.append(
-            '<g class="fly" style="animation-delay:-%.1fs"><path d="%s" '
-            'transform="translate(%d %d) rotate(-8) scale(%.1f)" fill="%s"/></g>'
-            % (rnd.uniform(0, 7), BAT, x, y, scale, shade)
-        )
+    # The watcher, on a ledge in front of a patch of lit cloud.
+    parts.append(
+        '<circle cx="1092" cy="160" r="105" fill="url(#light)"/><circle cx="1092" cy="165" r="85" fill="url(#light)"/><ellipse cx="1096" cy="180" rx="95" ry="60" fill="url(#light)"/>'
+        '<path d="M1052 300 V232 H1046 V224 H1130 V232 H1124 V300 Z" fill="#000"/>'
+        '<g transform="translate(1084 224)"><path d="%s" fill="#040404"/>'
+        '<path d="%s" fill="none" stroke="#fff" stroke-width="0.8" opacity="0.1"/><path d="%s" fill="#000"/>'
+        '<path d="%s" fill="none" stroke="#fff" stroke-width="0.9" opacity="0.6"/></g>' % (CAPE, CAPE_FOLDS, WATCHER, RIM)
+    )
+
+    # The rooftop searchlight.
+    angle = -27.1
+    parts.append(
+        '<path d="M640 300 V262 H648 V258 H690 V262 H698 V300 Z M661 259 L664 248 H668 L671 259 Z" fill="#000"/>'
+        '<circle cx="%d" cy="%d" r="46" fill="url(#light)"/>'
+        '<g transform="translate(%d %d) rotate(%.1f) scale(0.55)"><path d="M-20 -7 C-24 -4 -24 4 -20 7 L0 11 V-11 Z" fill="#000" stroke="#555" stroke-width="0.8"/>'
+        '<ellipse cx="0" cy="0" rx="3.4" ry="11" fill="#fff"/></g>' % (lx, ly, lx, ly, angle)
+    )
 
     # Rain: two copies stacked so the loop has no gap.
     drops = []
-    for _ in range(60):
-        x, y, n = rnd.randint(0, w + 60), rnd.randint(0, 299), rnd.randint(8, 18)
+    for _ in range(70):
+        x, y, n = rnd.randint(0, w + 60), rnd.randint(0, 299), rnd.randint(10, 24)
         for k in (0, 1):
             drops.append("M%.1f %d l%.1f %d" % (x + 60 * k, y - 300 * k, -n / 5.0, n))
-    parts.append('<path class="rain" d="%s" stroke="#fff" stroke-width="0.7" opacity="0.2"/>' % " ".join(drops))
+    parts.append('<path class="rain" d="%s" stroke="#fff" stroke-width="0.6" opacity="0.18"/>' % " ".join(drops))
 
     parts.append(
         '<text x="78" y="140" fill="%s" font-family="%s" font-size="62" '
@@ -235,38 +300,53 @@ def stats_card(user, days):
     c = user["contributionsCollection"]
     repos = [r for r in user["repositories"]["nodes"] if not r["isFork"]]
     current, longest = streaks(days)
+    total = c["contributionCalendar"]["totalContributions"]
     items = [
-        ("Contributions", c["contributionCalendar"]["totalContributions"], ""),
         ("Commits", c["totalCommitContributions"] + c["restrictedContributionsCount"], ""),
         ("Active days", sum(1 for d in days if d["contributionCount"]), ""),
-        ("Current streak", current, "day" if current == 1 else "days"),
-        ("Longest streak", longest, "day" if longest == 1 else "days"),
+        ("Streak (best %d)" % longest, current, "day" if current == 1 else "days"),
         ("Public repos", len(repos), ""),
     ]
     w, h = 495, 195
-    parts = [frame(w, h, "At a glance")]
-    parts.append(
-        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="11" text-anchor="end">Last 12 months</text>'
-        % (w - 24, MUTED, SANS)
-    )
-    parts.append('<line x1="24" y1="123" x2="%d" y2="123" stroke="%s"/>' % (w - 24, BORDER))
+    parts = [
+        '<defs><radialGradient id="m" cx="0.42" cy="0.36" r="0.7"><stop offset="0" stop-color="#fff"/>'
+        '<stop offset="0.7" stop-color="#e4e4e4"/><stop offset="1" stop-color="#b4b4b4"/></radialGradient>'
+        '<radialGradient id="g"><stop offset="0.6" stop-color="#fff" stop-opacity="0.22"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
+        "<style>.glow{animation:glow 6s ease-in-out infinite}@keyframes glow{50%{opacity:.45}}"
+        "@media (prefers-reduced-motion:reduce){.glow{animation:none}}</style>",
+        frame(w, h, "At a glance"),
+        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2" text-anchor="end">LAST 12 MONTHS</text>'
+        % (w - 24, MUTED, SANS),
+        # The moon carries the main number.
+        '<circle class="glow" cx="88" cy="118" r="74" fill="url(#g)"/><circle cx="88" cy="118" r="56" fill="url(#m)"/>',
+        '<circle cx="62" cy="92" r="10" fill="#9a9a9a" opacity="0.2"/>'
+        '<circle cx="118" cy="90" r="7" fill="#9a9a9a" opacity="0.2"/>'
+        '<circle cx="104" cy="161" r="7" fill="#9a9a9a" opacity="0.2"/>',
+        '<path d="%s" transform="translate(76 79) rotate(-8)" fill="#000"/>' % BAT,
+        '<path d="%s" transform="translate(140 76) rotate(-8) scale(0.7)" fill="#d0d0d0"/>' % BAT,
+        '<text x="88" y="123" fill="#000" font-family="%s" font-size="36" text-anchor="middle">%s</text>'
+        % (SERIF, total),
+        '<text x="88" y="147" fill="#333" font-family="%s" font-size="8.5" font-weight="600" '
+        'letter-spacing="1" text-anchor="middle">CONTRIBUTIONS</text>' % SANS,
+    ]
     for i, (label, value, unit) in enumerate(items):
-        x = 24 + (i % 3) * 156
-        y = 92 + (i // 3) * 66
-        if i % 3:
-            parts.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s"/>' % (x - 16, y - 22, x - 16, y + 18, BORDER))
+        x = 200 + (i % 2) * 146
+        y = 96 + (i // 2) * 56
         suffix = ""
         if unit:
-            suffix = '<tspan dx="6" fill="%s" font-family="%s" font-size="12">%s</tspan>' % (MUTED, SANS, unit)
+            suffix = '<tspan dx="5" fill="%s" font-size="10.5" font-weight="400" letter-spacing="1.2">%s</tspan>' % (MUTED, unit.upper())
         parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="28">%s%s</text>'
-            % (x, y, TEXT, SERIF, escape(str(value)), suffix)
+            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="26" font-weight="600">%s%s</text>'
+            % (x, y, TEXT, SANS, value, suffix)
         )
-        parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2">%s</text>'
-            % (x, y + 18, MUTED, SANS, escape(label.upper()))
-        )
+        parts.append(caption(x, y + 18, label))
     return svg(w, h, "\n".join(parts), "GitHub overview")
+
+
+def caption(x, y, text, size=10.5):
+    return '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="%s" letter-spacing="1.2">%s</text>' % (
+        x, y, MUTED, SANS, size, escape(text.upper()))
 
 
 def languages_card(user):
@@ -280,24 +360,27 @@ def languages_card(user):
     top = sorted(sizes.items(), key=lambda kv: -kv[1])[:5]
     w, h = 495, 195
     parts = [frame(w, h, "Languages")]
-    shades = ["#ffffff", "#cfcfcf", "#a0a0a0", "#777777", "#555555"]
-    track = 300
+    rest = total - sum(size for _, size in top)
+    if rest / total >= 0.0005:
+        top.append(("Other", rest))
+    shades = ["#ffffff", "#b8b8b8", "#858585", "#5e5e5e", "#444444", "#2e2e2e"]
+    # One bar split by share, then small, quiet figures below it.
+    gap, least = 3, 4
+    room = w - 48 - gap * (len(top) - 1) - least * len(top)
+    bar = 24.0
     for i, (name, size) in enumerate(top):
-        y = 76 + i * 24
-        pct = 100.0 * size / total
+        width = least + room * size / total
+        parts.append('<rect x="%.1f" y="62" width="%.1f" height="3" fill="%s"/>' % (bar, width, shades[i]))
+        bar += width + gap
+        x = 24 + (i % 3) * 156
+        y = 96 + (i // 3) * 56
         parts.append(
-            '<text x="24" y="%d" fill="%s" font-family="%s" font-size="12">%s</text>'
-            % (y + 4, TEXT, SANS, escape(name))
+            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="17">%.1f'
+            '<tspan dx="2" fill="%s" font-size="11">%%</tspan></text>'
+            % (x, y, TEXT, SANS, 100.0 * size / total, MUTED)
         )
-        parts.append('<rect x="130" y="%d" width="%d" height="3" fill="#1e1e1e"/>' % (y - 1, track))
-        parts.append(
-            '<rect x="130" y="%d" width="%.1f" height="3" fill="%s"/>'
-            % (y - 1, max(6.0, track * pct / 100.0), shades[i])
-        )
-        parts.append(
-            '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="12" text-anchor="end">%.1f%%</text>'
-            % (w - 24, y + 4, MUTED, SANS, pct)
-        )
+        parts.append('<rect x="%d" y="%d" width="5" height="5" fill="%s"/>' % (x, y + 12, shades[i]))
+        parts.append(caption(x + 12, y + 18, name if len(name) <= 14 else name[:13] + "\u2026", 9.5))
     return svg(w, h, "\n".join(parts), "Most used languages")
 
 
