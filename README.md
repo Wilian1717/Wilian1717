@@ -9,11 +9,6 @@
 <p align="center"><img src="assets/divider.svg" width="60%" alt=""></p>
 
 <p align="center">
-  <a href="https://github.com/Wilian1717/AEGIS"><img src="assets/project-aegis.svg" width="49%" alt="Aegis: a Claude skill that builds security into websites"></a>
-  <a href="https://github.com/Wilian1717/kairos-terminal"><img src="assets/project-kairos.svg" width="49%" alt="Kairos Terminal: a personal crypto analyst dashboard"></a>
-</p>
-
-<p align="center">
   <img src="assets/stats.svg" width="49%" alt="GitHub overview">
   <img src="assets/languages.svg" width="49%" alt="Most used languages">
 </p>

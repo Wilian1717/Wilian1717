@@ -1,4 +1,4 @@
-"""Build the profile SVGs: banner, stats, languages, activity, and project cards.
+"""Build the profile SVGs: banner, stats, languages, and activity cards.
 
 Python 3 standard library only. Reads public data from the GitHub GraphQL API.
 Run locally:   GH_TOKEN=$(gh auth token) python scripts/build_cards.py
@@ -60,28 +60,6 @@ query($login: String!) {
   }
 }
 """
-
-PROJECTS = [
-    {
-        "file": "project-aegis.svg",
-        "name": "AEGIS",
-        "lines": [
-            "A Claude skill that builds security into websites",
-            "while Claude writes the code, then proves it with scanners.",
-        ],
-        "meta": "Python  \u00b7  13 stacks  \u00b7  OWASP Top 10:2025",
-    },
-    {
-        "file": "project-kairos.svg",
-        "name": "KAIROS TERMINAL",
-        "lines": [
-            "A personal crypto analyst dashboard. Makes calls,",
-            "explains them, and paper-trades them. No real money.",
-        ],
-        "meta": "TypeScript  \u00b7  Next.js  \u00b7  Paper trading only",
-    },
-]
-
 
 def fetch():
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
@@ -359,26 +337,6 @@ def activity_card(user, weeks):
     return svg(w, h, "\n".join(parts), "Contribution activity")
 
 
-def project_card(p):
-    w, h = 495, 130
-    parts = [
-        '<rect x="0.5" y="0.5" width="%d" height="%d" rx="10" fill="%s" stroke="%s"/>' % (w - 1, h - 1, PANEL, BORDER),
-        '<rect x="0" y="22" width="3" height="26" fill="%s"/>' % GOLD,
-        '<text x="24" y="42" fill="%s" font-family="%s" font-size="18" letter-spacing="4">%s</text>'
-        % (TEXT, SERIF, escape(p["name"])),
-    ]
-    for i, line in enumerate(p["lines"]):
-        parts.append(
-            '<text x="24" y="%d" fill="%s" font-family="%s" font-size="12.5">%s</text>'
-            % (70 + i * 18, MUTED, SANS, escape(line))
-        )
-    parts.append(
-        '<text x="24" y="112" fill="%s" font-family="%s" font-size="11" letter-spacing="1">%s</text>'
-        % (GOLD, SANS, escape(p["meta"]))
-    )
-    return svg(w, h, "\n".join(parts), p["name"])
-
-
 def write(name, content):
     with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
         f.write(content)
@@ -388,8 +346,6 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     write("banner.svg", banner())
     write("divider.svg", divider())
-    for p in PROJECTS:
-        write(p["file"], project_card(p))
     user = fetch()
     weeks = user["contributionsCollection"]["contributionCalendar"]["weeks"]
     days = [d for wk in weeks for d in wk["contributionDays"]]
