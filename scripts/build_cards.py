@@ -167,6 +167,14 @@ def banner():
         '<stop offset="1" stop-color="#fff" stop-opacity="0.12"/></linearGradient>'
         '<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232323"/>'
         '<stop offset="1" stop-color="#0a0a0a"/></linearGradient>'
+        '<linearGradient id="across"><stop offset="0" stop-color="#fff"/><stop offset="0.62" stop-color="#fff"/>'
+        '<stop offset="1" stop-color="#000"/></linearGradient>'
+        '<mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="300"><rect width="520" height="300" fill="url(#across)"/></mask>'
+        '<linearGradient id="trail"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>'
+        '<mask id="wake" maskUnits="userSpaceOnUse" x="-130" y="0" width="900" height="300">'
+        '<g class="scan"><rect width="120" height="300" fill="url(#trail)"/></g></mask>'
+        '<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#fff"/>'
+        '<stop offset="1" stop-color="#b4b4b4"/></linearGradient>'
         '<clipPath id="view"><rect width="1200" height="300" rx="12"/></clipPath>'
         "</defs>"
         "<style>"
@@ -174,7 +182,11 @@ def banner():
         "@keyframes rain{to{transform:translate(-60px,300px)}}"
         ".on{animation:on 9s ease-in-out infinite}"
         "@keyframes on{0%%,100%%{opacity:1}46%%{opacity:.86}50%%{opacity:.72}53%%{opacity:.92}}"
-        "@media (prefers-reduced-motion:reduce){.rain,.on{animation:none}}"
+        ".scan{animation:scan 8s linear infinite}"
+        "@keyframes scan{from{transform:translateX(-120px)}75%%,to{transform:translateX(560px)}}"
+        ".live{animation:live 2s ease-in-out infinite}@keyframes live{50%%{opacity:.2}}"
+        ".cursor{animation:cursor 1.1s step-end infinite}@keyframes cursor{50%%{opacity:0}}"
+        "@media (prefers-reduced-motion:reduce){.rain,.on,.live,.cursor{animation:none}.scan{display:none}}"
         "</style>" % (lx, ly, sx, sy),
         '<g clip-path="url(#view)"><rect width="1200" height="300" fill="#000"/>',
         '<circle cx="%d" cy="%d" r="300" fill="url(#glow)"/>' % (sx, sy),
@@ -210,6 +222,24 @@ def banner():
                             parts.append('<rect x="%d" y="%d" width="2" height="3" fill="#fff" opacity="%.2f"/>'
                                          % (wx, wy, rnd.uniform(0.2, 0.55)))
             x += bw + rnd.randint(0, 7)
+
+    # A line drawing of the city behind the name. A scan line crosses it, and
+    # the buildings light up in its wake. It fades out before the signal.
+    city, plan, x = random.Random(21), [], -6
+    while x < 560:
+        bw, deep, y, floor = city.randint(26, 50), city.randint(8, 14), city.randint(28, 180), city.randint(9, 14)
+        plan.append("M%d 300 V%d H%d V300 M%d %d L%d %d H%d L%d %d M%d %d V300" % (
+            x, y, x + bw, x, y, x + deep, y - deep, x + bw + deep, x + bw, y, x + bw + deep, y - deep))
+        plan += ["M%d %d h%d" % (x, line, bw) for line in range(y + floor, 262, floor)]
+        if city.random() < 0.4:
+            plan.append("M%d %d v-20" % (x + bw // 2, y - deep // 2))
+        x += bw + city.randint(8, 22)
+    plan = " ".join(plan)
+    parts.append(
+        '<g mask="url(#fade)"><path d="%s" fill="none" stroke="#fff" stroke-opacity="0.13" stroke-width="0.8"/>'
+        '<g mask="url(#wake)"><path d="%s" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="0.9"/></g>'
+        '<g class="scan"><rect x="118" width="1.6" height="300" fill="#fff" opacity="0.6"/></g></g>' % (plan, plan)
+    )
 
     clouds(30, 170, 46, "light")
     clouds(14, 190, 50, "dark")
@@ -254,14 +284,17 @@ def banner():
     parts.append('<path class="rain" d="%s" stroke="#fff" stroke-width="0.6" opacity="0.18"/>' % " ".join(drops))
 
     parts.append(
+        '<circle class="live" cx="86" cy="69" r="3.2" fill="#fff"/>'
+        '<text x="98" y="73" fill="#a8a8a8" font-family="%s" font-size="11.5" letter-spacing="2.6">SCANNING GOTHAM</text>'
         '<text x="78" y="140" fill="%s" font-family="%s" font-size="62" '
-        'letter-spacing="16">WILIAN</text>' % (TEXT, SERIF)
+        'letter-spacing="16">WILIAN</text>' % (SANS, "url(#steel)", SERIF)
     )
     parts.append('<path d="M82 166 H200 M242 166 H360" stroke="#777"/>')
     parts.append('<path d="%s" transform="translate(208 165) scale(1.13)" fill="%s"/>' % (BAT, ACCENT))
     parts.append(
         '<text x="82" y="198" fill="#b5b5b5" font-family="%s" font-size="13" letter-spacing="4">'
-        "FULL-STACK DEVELOPER  \u00b7  SECURE BY DESIGN</text>" % SANS
+        "FULL-STACK DEVELOPER  \u00b7  SECURE BY DESIGN"
+        '<tspan class="cursor" dx="4" fill="#fff">_</tspan></text>' % SANS
     )
     parts.append("</g>" + edge(w, h, 12, "none"))
     return svg(w, h, "\n".join(parts), "Wilian, full-stack developer")
