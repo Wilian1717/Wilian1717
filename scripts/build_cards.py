@@ -302,11 +302,11 @@ def banner():
         '<path d="%s" fill="url(#steel)" opacity="0.92"/><path class="near" d="%s" fill="#fff"/><path class="far" d="%s" fill="#fff"/>'
         '<path d="M84 161 H247 M287 161 H450" stroke="#777"/><path d="%s" transform="translate(254.9 160) scale(1)" fill="%s"/>'
         # Real text, not outlines: screens sharpen it, which matters at this size.
-        '<text x="84" y="190" fill="#e4e4e4" font-family="%s" font-size="13.5" font-weight="600" textLength="366">'
-        "FULL-STACK DEVELOPER \u00b7 CODING AFTER DARK</text>" % (name, name, name, BAT, ACCENT, SANS)
+        '<text x="84" y="191" fill="#e4e4e4" font-family="%s" font-size="16" font-weight="600" textLength="366">'
+        "SOFTWARE DEVELOPER</text>" % (name, name, name, BAT, ACCENT, SANS)
     )
     parts.append("</g>" + edge(w, h, 12, "none"))
-    return svg(w, h, "\n".join(parts), "Wilian, full-stack developer")
+    return svg(w, h, "\n".join(parts), "Wilian, software developer")
 
 
 def divider():
