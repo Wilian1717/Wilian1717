@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/stack.svg" width="99%" alt="Tech stack: Laravel, PHP, Alpine.js, Next.js, React, TypeScript, Supabase, PostgreSQL, Python, Claude Code">
+  <img src="assets/stack.svg" width="99%" alt="Tech stack: Laravel, PHP, Alpine.js, Next.js, React, TypeScript, Supabase, PostgreSQL, Python, Tailwind CSS">
 </p>
 
 <p align="center"><img src="assets/divider.svg" width="60%" alt=""></p>
