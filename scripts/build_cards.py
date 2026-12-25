@@ -167,14 +167,9 @@ def banner():
         '<stop offset="1" stop-color="#fff" stop-opacity="0.12"/></linearGradient>'
         '<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232323"/>'
         '<stop offset="1" stop-color="#0a0a0a"/></linearGradient>'
-        '<linearGradient id="across"><stop offset="0" stop-color="#fff"/><stop offset="0.62" stop-color="#fff"/>'
-        '<stop offset="1" stop-color="#000"/></linearGradient>'
-        '<mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="300"><rect width="520" height="300" fill="url(#across)"/></mask>'
-        '<linearGradient id="trail"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>'
-        '<mask id="wake" maskUnits="userSpaceOnUse" x="-130" y="0" width="900" height="300">'
-        '<g class="scan"><rect width="120" height="300" fill="url(#trail)"/></g></mask>'
-        '<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#fff"/>'
-        '<stop offset="1" stop-color="#b4b4b4"/></linearGradient>'
+        '<radialGradient id="flash"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="89" x2="0" y2="136"><stop offset="0.1" stop-color="#f2f2f2"/>'
+        '<stop offset="1" stop-color="#9a9a9a"/></linearGradient>'
         '<clipPath id="view"><rect width="1200" height="300" rx="12"/></clipPath>'
         "</defs>"
         "<style>"
@@ -182,11 +177,9 @@ def banner():
         "@keyframes rain{to{transform:translate(-60px,300px)}}"
         ".on{animation:on 9s ease-in-out infinite}"
         "@keyframes on{0%%,100%%{opacity:1}46%%{opacity:.86}50%%{opacity:.72}53%%{opacity:.92}}"
-        ".scan{animation:scan 8s linear infinite}"
-        "@keyframes scan{from{transform:translateX(-120px)}75%%,to{transform:translateX(560px)}}"
-        ".live{animation:live 2s ease-in-out infinite}@keyframes live{50%%{opacity:.2}}"
-        ".cursor{animation:cursor 1.1s step-end infinite}@keyframes cursor{50%%{opacity:0}}"
-        "@media (prefers-reduced-motion:reduce){.rain,.on,.live,.cursor{animation:none}.scan{display:none}}"
+        ".near,.far{opacity:0;animation:strike 9s linear infinite}.far{animation-delay:4.6s}"
+        "@keyframes strike{0%%,2%%{opacity:0}2.5%%{opacity:1}4%%{opacity:.25}5%%{opacity:1}12%%,100%%{opacity:0}}"
+        "@media (prefers-reduced-motion:reduce){.rain,.on{animation:none}.near,.far{display:none}}"
         "</style>" % (lx, ly, sx, sy),
         '<g clip-path="url(#view)"><rect width="1200" height="300" fill="#000"/>',
         '<circle cx="%d" cy="%d" r="300" fill="url(#glow)"/>' % (sx, sy),
@@ -223,23 +216,35 @@ def banner():
                                          % (wx, wy, rnd.uniform(0.2, 0.55)))
             x += bw + rnd.randint(0, 7)
 
-    # A line drawing of the city behind the name. A scan line crosses it, and
-    # the buildings light up in its wake. It fades out before the signal.
-    city, plan, x = random.Random(21), [], -6
-    while x < 560:
-        bw, deep, y, floor = city.randint(26, 50), city.randint(8, 14), city.randint(28, 180), city.randint(9, 14)
-        plan.append("M%d 300 V%d H%d V300 M%d %d L%d %d H%d L%d %d M%d %d V300" % (
-            x, y, x + bw, x, y, x + deep, y - deep, x + bw + deep, x + bw, y, x + bw + deep, y - deep))
-        plan += ["M%d %d h%d" % (x, line, bw) for line in range(y + floor, 262, floor)]
-        if city.random() < 0.4:
-            plan.append("M%d %d v-20" % (x + bw // 2, y - deep // 2))
-        x += bw + city.randint(8, 22)
-    plan = " ".join(plan)
-    parts.append(
-        '<g mask="url(#fade)"><path d="%s" fill="none" stroke="#fff" stroke-opacity="0.13" stroke-width="0.8"/>'
-        '<g mask="url(#wake)"><path d="%s" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="0.9"/></g>'
-        '<g class="scan"><rect x="118" width="1.6" height="300" fill="#fff" opacity="0.6"/></g></g>' % (plan, plan)
-    )
+    # Storm clouds over the name, and two lightning strikes that take turns: one
+    # between the name and the searchlight, one at the far left.
+    storm = random.Random(5)
+    for _ in range(20):
+        parts.append('<ellipse cx="%d" cy="%d" rx="%d" ry="%d" fill="url(#light)"/>' % (
+            storm.randint(-20, 600), storm.randint(-6, 52), storm.randint(70, 160), storm.randint(12, 30)))
+
+    def bolt(x, y, end, low, high, seed):
+        """A jagged bolt from (x, y) down to end, kept between low and high."""
+        jag = random.Random(seed)
+        main, forks = "M%d %d" % (x, y), ""
+        while y < end:
+            x = min(high, max(low, x + jag.randint(-15, 15)))
+            y += jag.randint(10, 20)
+            main += " L%d %d" % (x, y)
+            if jag.random() < 0.32:
+                fx, fy = x, y
+                forks += " M%d %d" % (fx, fy)
+                for _ in range(jag.randint(2, 4)):
+                    fx = min(high + 10, max(low - 10, fx + jag.choice((-1, 1)) * jag.randint(6, 15)))
+                    fy += jag.randint(6, 14)
+                    forks += " L%d %d" % (fx, fy)
+        return (
+            '<g fill="none" stroke="#fff" stroke-linejoin="round"><path d="%s" stroke-width="8" stroke-opacity="0.16"/>'
+            '<path d="%s" stroke-width="1.8"/><path d="%s" stroke-width="0.8" stroke-opacity="0.7"/></g>' % (main, main, forks)
+        )
+
+    parts.append('<g class="near"><ellipse cx="560" cy="60" rx="330" ry="210" fill="url(#flash)"/>%s</g>' % bolt(560, 0, 240, 545, 625, 11))
+    parts.append('<g class="far"><ellipse cx="40" cy="50" rx="260" ry="190" fill="url(#flash)"/>%s</g>' % bolt(36, 0, 235, 14, 50, 3))
 
     clouds(30, 170, 46, "light")
     clouds(14, 190, 50, "dark")
@@ -283,18 +288,14 @@ def banner():
             drops.append("M%.1f %d l%.1f %d" % (x + 60 * k, y - 300 * k, -n / 5.0, n))
     parts.append('<path class="rain" d="%s" stroke="#fff" stroke-width="0.6" opacity="0.18"/>' % " ".join(drops))
 
+    # The name, a rule and the tagline share one width. Each strike lights the name.
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lettering.json"), encoding="utf-8") as f:
+        lettering = json.load(f)
+    name = lettering["name"]["path"]
     parts.append(
-        '<circle class="live" cx="86" cy="69" r="3.2" fill="#fff"/>'
-        '<text x="98" y="73" fill="#a8a8a8" font-family="%s" font-size="11.5" letter-spacing="2.6">SCANNING GOTHAM</text>'
-        '<text x="78" y="140" fill="%s" font-family="%s" font-size="62" '
-        'letter-spacing="16">WILIAN</text>' % (SANS, "url(#steel)", SERIF)
-    )
-    parts.append('<path d="M82 166 H200 M242 166 H360" stroke="#777"/>')
-    parts.append('<path d="%s" transform="translate(208 165) scale(1.13)" fill="%s"/>' % (BAT, ACCENT))
-    parts.append(
-        '<text x="82" y="198" fill="#b5b5b5" font-family="%s" font-size="13" letter-spacing="4">'
-        "FULL-STACK DEVELOPER  \u00b7  SECURE BY DESIGN"
-        '<tspan class="cursor" dx="4" fill="#fff">_</tspan></text>' % SANS
+        '<path d="%s" fill="url(#steel)" opacity="0.92"/><path class="near" d="%s" fill="#fff"/><path class="far" d="%s" fill="#fff"/>'
+        '<path d="M84 161 H247 M287 161 H450" stroke="#777"/><path d="%s" transform="translate(254.9 160) scale(1)" fill="%s"/>'
+        '<path d="%s" fill="#fff" opacity="0.74"/>' % (name, name, name, BAT, ACCENT, lettering["tagline"]["path"])
     )
     parts.append("</g>" + edge(w, h, 12, "none"))
     return svg(w, h, "\n".join(parts), "Wilian, full-stack developer")
@@ -534,34 +535,82 @@ def languages_card(user):
     return svg(w, h, "\n".join(parts), "Most used languages")
 
 
-# The Batwing from the side, nose to the right; the origin is under its belly.
-BATWING = (
-    "M27 1 L13 -2.4 C9 -6 3 -6.6 -2 -4.4 L-11 -3.6 L-21 -13 L-18.5 -3.6 L-26 -6 L-22 0.4 "
-    "C-17 0.6 -15 3 -17 8 C-11 3.6 -6 3.6 -3 7 C0 3.4 6 3.2 27 1 Z"
-)
+def batwing():
+    """The Batwing seen from above at an angle, nose to the right, centred on 0,0.
+
+    Shapes are plotted flat (x forward, y to its right) and then tilted. It is a
+    black aircraft, so its lit edges do the drawing.
+    """
+    def at(x, y, lift=0):
+        return "%.1f %.1f" % (x - 0.34 * y, 0.37 * y - lift)
+
+    def path(shape, side, points):
+        return shape % tuple(at(p[0], side * p[1], *p[2:]) for p in points)
+
+    # Prong, cheek, forward-swept wing, two scallops, tail.
+    wing = "M%s L%s C%s %s %s C%s %s %s C%s %s %s C%s %s %s C%s %s %s L%s L%s Z"
+    flat = [(19, 0), (38, 3), (24, 5.4), (15, 6), (10, 8), (3, 15), (3, 31), (18, 47), (1, 45), (-12, 37), (-19, 26),
+            (-10, 24.5), (-10, 16.5), (-20, 14), (-12, 13), (-13, 7.5), (-28, 6), (-21, 3.4), (-24, 0)]
+    # The front edge again on its own, for the brightest light.
+    lead = "M%s C%s %s %s C%s %s %s"
+    front = flat[1:8]
+    bones = "M%s Q%s %s M%s Q%s %s M%s Q%s %s"
+    joints = [(8, 9), (4, 24), (10, 41), (5, 9), (-4, 17), (-17.5, 25), (2, 8), (-7, 11), (-18, 13.6)]
+    hull = "M%s C%s %s %s L%s L%s L%s L%s C%s %s %s Z" % (
+        at(23, 0, 1), at(16, -4, 2.2), at(8, -5, 3), at(-4, -4.6, 2.8), at(-22, -3.8, 1.4), at(-19, 0, 1),
+        at(-22, 3.8), at(-4, 4.6, 0.2), at(8, 5, 0.2), at(16, 4, 0.4), at(23, 0, 1))
+    canopy = "M%s Q%s %s Q%s %s Z" % (at(18, 0, 1.4), at(9, -4.2, 3.6), at(-1, 0, 2.6), at(9, 3, 1), at(18, 0, 1.4))
+    fin = "M%s L%s L%s L%s Z"
+    blade = [(-7, 4.2, 0.8), (-18, 5, 6.6), (-21.5, 5, 6.4), (-17, 4.2, 0.8)]
+    out = ['<ellipse rx="52" ry="26" fill="url(#mist)"/>']  # a little lit cloud behind it
+    for side in (-1, 1):
+        out.append('<path d="%s" fill="url(#%s)" stroke="#a8a8a8" stroke-width="0.45" stroke-linejoin="round"/>'
+                   % (path(wing, side, flat), "near" if side > 0 else "away"))
+        out.append('<path d="%s" fill="none" stroke="#fff" stroke-width="0.4" stroke-opacity="0.3"/>' % path(bones, side, joints))
+        out.append('<path d="%s" fill="none" stroke="#fff" stroke-width="0.85" stroke-linecap="round"/>' % path(lead, side, front))
+    for side in (-1, 1):
+        x, y = at(-24, side * 3.2, 0.4).split()
+        out.append('<g class="burn"><circle cx="%s" cy="%s" r="6" fill="url(#halo)"/><ellipse cx="%s" cy="%s" rx="3.4" ry="1.1" fill="#fff"/></g>' % (x, y, x, y))
+    out.append('<path d="%s" fill="url(#hull)" stroke="#d0d0d0" stroke-width="0.45"/>' % hull)
+    out.append('<path d="%s" fill="#fff"/><path d="M%s L%s M%s L%s" stroke="#111" stroke-width="0.7"/>'
+               % (canopy, at(11, -3, 3.4), at(11, 3, 0.4), at(5, -3, 3.8), at(5, 3, 0.8)))
+    for side in (-1, 1):
+        out.append('<path d="%s" fill="#262626" stroke="#e0e0e0" stroke-width="0.45" stroke-linejoin="round"/>' % path(fin, side, blade))
+    return "".join(out)
 
 
 def activity_card(user, weeks):
     """The year as a scan: the Batwing flies over it and lights up active days."""
     total = user["contributionsCollection"]["contributionCalendar"]["totalContributions"]
     cell, step = 11, 14
-    left, top = 58, 98
+    left, top = 58, 112
     right, bottom = left + len(weeks) * step, top + 7 * step
     w, h = right + 24, bottom + 96
     cycle, flight = 12.0, 0.6  # seconds per loop, and the part of it spent flying
-    start, end = left - 100, right + 130
+    start, end = left - 110, right + 170
     title = "%d CONTRIBUTIONS IN THE LAST YEAR" % total
     parts = [
         '<defs><linearGradient id="sweep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/>'
         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
         '<linearGradient id="trail"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
         '<stop offset="1" stop-color="#fff" stop-opacity="0.55"/></linearGradient>'
+        '<linearGradient id="near" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#7a7a7a"/>'
+        '<stop offset="0.6" stop-color="#3a3a3a"/><stop offset="1" stop-color="#1a1a1a"/></linearGradient>'
+        '<linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#686868"/>'
+        '<stop offset="1" stop-color="#0e0e0e"/></linearGradient>'
+        '<radialGradient id="mist"><stop offset="0" stop-color="#fff" stop-opacity="0.15"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="away" x1="0.3" y1="1" x2="0.6" y2="0"><stop offset="0" stop-color="#4a4a4a"/>'
+        '<stop offset="1" stop-color="#1c1c1c"/></linearGradient>'
         '<radialGradient id="halo"><stop offset="0.3" stop-color="#fff" stop-opacity="0.35"/>'
         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
         '<clipPath id="card"><rect x="1" y="1" width="%d" height="%d"/></clipPath></defs>'
         "<style>"
         ".fly{animation:fly %.0fs linear infinite}"
         "@keyframes fly{0%%{transform:translateX(%dpx)}%.0f%%,100%%{transform:translateX(%dpx)}}"
+        ".bank{animation:bank 3.2s ease-in-out infinite}"
+        "@keyframes bank{0%%,100%%{transform:translateY(-1.5px) rotate(-3deg)}50%%{transform:translateY(1.5px) rotate(2deg)}}"
+        ".burn{animation:burn .22s linear infinite alternate}@keyframes burn{to{opacity:.6}}"
         ".day{transform-box:fill-box;transform-origin:center;animation:pop %.0fs ease-out infinite}"
         "@keyframes pop{0%%,9%%,100%%{transform:scale(1);fill:var(--c)}1%%,3%%{transform:scale(1.22);fill:#fff}}"
         ".lock{transform-box:fill-box;transform-origin:center;animation:lock 2.4s ease-in-out infinite}"
@@ -599,7 +648,7 @@ def activity_card(user, weeks):
         parts.append('<path d="%s" stroke="#fff" stroke-opacity="0.8"/>' % strong)
     parts.append(
         '<g clip-path="url(#card)"><g class="fly"><path d="M-3 %d L-46 %d H46 L3 %d Z" fill="url(#sweep)"/>'
-        '<path d="M-2 %d L-24 %d H24 L2 %d Z" fill="url(#sweep)"/></g></g>' % ((top - 32, bottom, top - 32) * 2)
+        '<path d="M-2 %d L-24 %d H24 L2 %d Z" fill="url(#sweep)"/></g></g>' % ((top - 44, bottom, top - 44) * 2)
     )
 
     # Quiet days are dots. Active days are lit windows that pop as the light passes.
@@ -659,8 +708,8 @@ def activity_card(user, weeks):
 
     parts.append(
         '<g clip-path="url(#card)"><g class="fly"><g transform="translate(0 %d)">'
-        '<rect x="-92" y="-2.2" width="70" height="1.6" fill="url(#trail)"/>'
-        '<path d="%s" fill="#fff"/><path d="M4 -4 L10 -2.6 L4 -2.2 Z" fill="#000"/></g></g></g>' % (top - 38, BATWING)
+        '<rect x="-128" y="-2.6" width="92" height="1.3" fill="url(#trail)"/><rect x="-132" y="1.2" width="92" height="1.3" fill="url(#trail)"/>'
+        '<g class="bank"><g transform="scale(1.18)">%s</g></g></g></g></g>' % (top - 47, batwing())
     )
     return svg(w, h, "\n".join(parts), "Contribution activity")
 
