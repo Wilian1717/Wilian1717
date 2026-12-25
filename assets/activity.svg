@@ -398,6 +398,7 @@
 <rect class="day" style="--c:#ffffff;animation-delay:6.04s" x="786" y="126" width="11" height="11" fill="#ffffff"/>
 <rect class="day" style="--c:#ffffff;animation-delay:6.04s" x="786" y="140" width="11" height="11" fill="#ffffff"/>
 <rect class="day" style="--c:#ffffff;animation-delay:6.04s" x="786" y="154" width="11" height="11" fill="#ffffff"/>
+<rect x="790" y="172" width="3" height="3" fill="#2c2c2c"/>
 <path class="lock" d="M782 155 v-5 h5 M796 150 h5 v5 M801 164 v5 h-5 M787 169 h-5 v-5" fill="none" stroke="#fff" stroke-width="1.3"/>
 <text x="24" y="244" fill="#8f8f8f" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" letter-spacing="1.2">WK</text>
 <path d="M58 241 h11 v3 h-11 Z M72 241 h11 v3 h-11 Z M86 241 h11 v3 h-11 Z M100 241 h11 v3 h-11 Z M114 241 h11 v3 h-11 Z M128 241 h11 v3 h-11 Z M142 241 h11 v3 h-11 Z M156 241 h11 v3 h-11 Z M170 241 h11 v3 h-11 Z M184 241 h11 v3 h-11 Z M198 241 h11 v3 h-11 Z M212 241 h11 v3 h-11 Z M226 241 h11 v3 h-11 Z M240 241 h11 v3 h-11 Z M268 241 h11 v3 h-11 Z M338 241 h11 v3 h-11 Z M352 241 h11 v3 h-11 Z M366 241 h11 v3 h-11 Z M394 241 h11 v3 h-11 Z M492 241 h11 v3 h-11 Z M506 241 h11 v3 h-11 Z M520 241 h11 v3 h-11 Z M562 241 h11 v3 h-11 Z M576 241 h11 v3 h-11 Z M590 241 h11 v3 h-11 Z M604 241 h11 v3 h-11 Z M618 241 h11 v3 h-11 Z M646 241 h11 v3 h-11 Z M660 241 h11 v3 h-11 Z M674 241 h11 v3 h-11 Z M688 241 h11 v3 h-11 Z M702 241 h11 v3 h-11 Z" fill="#262626"/>
