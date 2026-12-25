@@ -21,7 +21,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 PANEL = "#060606"
 BORDER = "#2b2b2b"
 TEXT = "#f5f5f5"
-MUTED = "#8f8f8f"
+MUTED = "#b4b4b4"
 ACCENT = "#ffffff"
 LEVELS = {
     "NONE": "#161616",
@@ -177,12 +177,18 @@ def banner():
         "@keyframes rain{to{transform:translate(-60px,300px)}}"
         ".on{animation:on 9s ease-in-out infinite}"
         "@keyframes on{0%%,100%%{opacity:1}46%%{opacity:.86}50%%{opacity:.72}53%%{opacity:.92}}"
+        # Every 12 s the lamp flickers and switches on: first the beam, then the signal.
+        ".beam,.lit{animation:beam 12s linear infinite}.lit{animation-name:lit}"
+        "@keyframes beam{0%%,5%%{opacity:0}5.5%%{opacity:.8}6.5%%,9%%{opacity:.05}9.4%%{opacity:.6}10%%,12%%{opacity:.1}"
+        "12.5%%,93%%{opacity:1}94%%{opacity:.3}95%%{opacity:.7}97%%,100%%{opacity:0}}"
+        "@keyframes lit{0%%,5.4%%{opacity:0}5.8%%{opacity:.45}6.6%%,9.2%%{opacity:0}9.6%%{opacity:.35}10.2%%,12.4%%{opacity:0}"
+        "16%%,93%%{opacity:1}94%%{opacity:.3}95%%{opacity:.6}97%%,100%%{opacity:0}}"
         ".near,.far{opacity:0;animation:strike 9s linear infinite}.far{animation-delay:4.6s}"
         "@keyframes strike{0%%,2%%{opacity:0}2.5%%{opacity:1}4%%{opacity:.25}5%%{opacity:1}12%%,100%%{opacity:0}}"
-        "@media (prefers-reduced-motion:reduce){.rain,.on{animation:none}.near,.far{display:none}}"
+        "@media (prefers-reduced-motion:reduce){.rain,.on,.beam,.lit{animation:none}.near,.far{display:none}}"
         "</style>" % (lx, ly, sx, sy),
         '<g clip-path="url(#view)"><rect width="1200" height="300" fill="#000"/>',
-        '<circle cx="%d" cy="%d" r="300" fill="url(#glow)"/>' % (sx, sy),
+        '<circle class="lit" cx="%d" cy="%d" r="300" fill="url(#glow)"/>' % (sx, sy),
     ]
 
     def clouds(count, spread_x, spread_y, fill):
@@ -249,14 +255,14 @@ def banner():
     clouds(30, 170, 46, "light")
     clouds(14, 190, 50, "dark")
     towers("url(#far)", 40, 108, False)
-    parts.append('<g class="on">')
+    parts.append('<g class="on"><g class="beam">')
     for near, far, opacity in ((6, sr - 1, 0.5), (5, sr * 0.86, 0.3), (4, sr * 0.68, 0.3), (3, sr * 0.45, 0.3)):
         parts.append(beam(near, far, opacity))
-    parts.append('<circle cx="%d" cy="%d" r="%d" fill="url(#disc)"/>' % (sx, sy, sr))
+    parts.append('</g><g class="lit"><circle cx="%d" cy="%d" r="%d" fill="url(#disc)"/>' % (sx, sy, sr))
     for flip in (1, -1):
         parts.append('<path d="%s" transform="translate(%d %d) scale(%.2f 1.14)" fill="#000"/>'
                      % (SIGNAL, sx, sy, 1.14 * flip))
-    parts.append("</g>")
+    parts.append("</g></g>")
     # Thin cloud drifting over the signal, so it sits in the sky and not on top of it.
     for dx, dy, rx, ry in ((-58, 44, 110, 13), (52, -50, 100, 10), (70, 30, 90, 9)):
         parts.append('<ellipse cx="%d" cy="%d" rx="%d" ry="%d" fill="url(#dark)"/>' % (sx + dx, sy + dy, rx, ry))
@@ -275,9 +281,9 @@ def banner():
     angle = -27.1
     parts.append(
         '<path d="M640 300 V262 H648 V258 H690 V262 H698 V300 Z M661 259 L664 248 H668 L671 259 Z" fill="#000"/>'
-        '<circle cx="%d" cy="%d" r="46" fill="url(#light)"/>'
+        '<circle class="beam" cx="%d" cy="%d" r="46" fill="url(#light)"/>'
         '<g transform="translate(%d %d) rotate(%.1f) scale(0.55)"><path d="M-20 -7 C-24 -4 -24 4 -20 7 L0 11 V-11 Z" fill="#000" stroke="#555" stroke-width="0.8"/>'
-        '<ellipse cx="0" cy="0" rx="3.4" ry="11" fill="#fff"/></g>' % (lx, ly, lx, ly, angle)
+        '<ellipse class="beam" cx="0" cy="0" rx="3.4" ry="11" fill="#fff"/></g>' % (lx, ly, lx, ly, angle)
     )
 
     # Rain: two copies stacked so the loop has no gap.
@@ -295,7 +301,9 @@ def banner():
     parts.append(
         '<path d="%s" fill="url(#steel)" opacity="0.92"/><path class="near" d="%s" fill="#fff"/><path class="far" d="%s" fill="#fff"/>'
         '<path d="M84 161 H247 M287 161 H450" stroke="#777"/><path d="%s" transform="translate(254.9 160) scale(1)" fill="%s"/>'
-        '<path d="%s" fill="#fff" opacity="0.74"/>' % (name, name, name, BAT, ACCENT, lettering["tagline"]["path"])
+        # Real text, not outlines: screens sharpen it, which matters at this size.
+        '<text x="84" y="190" fill="#e4e4e4" font-family="%s" font-size="13.5" font-weight="600" textLength="366">'
+        "FULL-STACK DEVELOPER \u00b7 CODING AFTER DARK</text>" % (name, name, name, BAT, ACCENT, SANS)
     )
     parts.append("</g>" + edge(w, h, 12, "none"))
     return svg(w, h, "\n".join(parts), "Wilian, full-stack developer")
@@ -371,10 +379,10 @@ def spokes(cx, cy, angles, inner, outer):
     return " ".join(d)
 
 
-def live_note(w, text, dot_x):
+def live_note(w, text):
     return (
-        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10" letter-spacing="1.2" text-anchor="end">%s</text>'
-        '<circle class="live" cx="%d" cy="32.5" r="2.5" fill="#fff"/>' % (w - 24, MUTED, SANS, text, dot_x)
+        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="11" font-weight="600" letter-spacing="0.9" text-anchor="end">'
+        '<tspan class="live" fill="#fff" font-size="9">\u25cf</tspan><tspan dx="6">%s</tspan></text>' % (w - 24, MUTED, SANS, text)
     )
 
 
@@ -383,7 +391,7 @@ def core(cx, cy, value, label):
     return (
         '<circle cx="%d" cy="%d" r="43" fill="%s" stroke="#fff" stroke-opacity="0.3"/>'
         '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="%d" font-weight="600" text-anchor="middle">%s</text>'
-        '<text x="%d" y="%d" fill="#e6e6e6" font-family="%s" font-size="8.6" font-weight="600" letter-spacing="0.2" text-anchor="middle">%s</text>'
+        '<text x="%d" y="%d" fill="#f2f2f2" font-family="%s" font-size="8.7" font-weight="700" letter-spacing="0" text-anchor="middle">%s</text>'
         % (cx, cy, PANEL, cx, cy + 4, TEXT, SANS, 28 if len(value) < 5 else 22, value, cx, cy + 19, SANS, escape(label.upper()))
     )
 
@@ -422,7 +430,7 @@ def stats_card(user, days):
     w, h = 495, 195
     cx, cy, r = 94, 117, 66
     head, beam = screen(cx, cy, r)
-    parts = [head, frame(w, h, "At a glance", bat=False), live_note(w, "LAST 12 MONTHS", w - 131)]
+    parts = [head, frame(w, h, "At a glance", bat=False), live_note(w, "LAST 12 MONTHS")]
     parts.append('<circle cx="%d" cy="%d" r="%d" fill="none" stroke="#fff" stroke-opacity="0.45"/>' % (cx, cy, r))
     parts.append('<circle cx="%d" cy="%d" r="54" fill="none" stroke="#fff" stroke-opacity="0.12"/>' % (cx, cy))
 
@@ -456,7 +464,7 @@ def stats_card(user, days):
          fine, round(fine * min(1.0, commits / float(total or 1)))),
         ("Active days", "%d%% of the year" % round(100.0 * active / (len(days) or 1)), str(active),
          fine, round(fine * active / float(len(days) or 1))),
-        ("Streak", "best %d" % longest, '%d<tspan dx="4" fill="%s" font-size="8.5" font-weight="400" letter-spacing="0.8">%s</tspan>'
+        ("Streak", "best %d" % longest, '%d<tspan dx="4" fill="%s" font-size="10" font-weight="600" letter-spacing="0.6">%s</tspan>'
          % (current, MUTED, "DAY" if current == 1 else "DAYS"),
          min(fine, max(1, longest)), round(min(fine, max(1, longest)) * current / float(longest or 1))),
         ("Public repos", "no forks", str(len(repos)), min(fine, max(1, len(repos))), min(fine, len(repos))),
@@ -465,8 +473,8 @@ def stats_card(user, days):
     for i, (label, note, value, slots, lit) in enumerate(rows):
         y = 69 + i * 33
         parts.append(
-            '<text x="%d" y="%d" fill="#c8c8c8" font-family="%s" font-size="10" letter-spacing="1.2">%s'
-            '<tspan dx="8" fill="#6f6f6f" font-size="8.5" letter-spacing="0.8">%s</tspan></text>'
+            '<text x="%d" y="%d" fill="#ececec" font-family="%s" font-size="11" font-weight="600" letter-spacing="0.9">%s'
+            '<tspan dx="8" fill="#9c9c9c" font-size="10" letter-spacing="0.4">%s</tspan></text>'
             % (left, y, SANS, escape(label.upper()), escape(note.upper()))
         )
         parts.append(
@@ -478,7 +486,7 @@ def stats_card(user, days):
 
 
 def caption(x, y, text, size=10.5):
-    return '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="%s" letter-spacing="1.2">%s</text>' % (
+    return '<text x="%d" y="%d" fill="%s" font-family="%s" font-size="%s" font-weight="600" letter-spacing="0.9">%s</text>' % (
         x, y, MUTED, SANS, size, escape(text.upper()))
 
 
@@ -499,7 +507,7 @@ def languages_card(user):
     # The mirror image of the overview card: readout left, scanner right.
     cx, cy, r = w - 94, 117, 66
     head, beam = screen(cx, cy, r, mirror=True)
-    parts = [head, frame(w, h, "Languages", bat=False), live_note(w, "BY CODE SIZE", w - 112)]
+    parts = [head, frame(w, h, "Languages", bat=False), live_note(w, "BY CODE SIZE")]
 
     # A ring of 60 ticks shared out by size; every language gets at least one.
     ticks = [max(1, int(round(60 * size / total))) for _, size in top]
@@ -524,13 +532,13 @@ def languages_card(user):
         y = 69 + i * 21
         share = size / total
         parts.append(
-            '<text x="24" y="%d" fill="#c8c8c8" font-family="%s" font-size="10" letter-spacing="1.2">%s</text>'
+            '<text x="24" y="%d" fill="#ececec" font-family="%s" font-size="11" font-weight="600" letter-spacing="0.8">%s</text>'
             % (y, SANS, escape((name if len(name) <= 11 else name[:10] + "\u2026").upper()))
         )
         parts.append(meter(122, 258, y - 6, slots, max(1, int(round(slots * share))), shades[i], 2.0, i))
         parts.append(
             '<text x="309" y="%d" fill="%s" font-family="%s" font-size="12" font-weight="600" text-anchor="end">%.1f'
-            '<tspan dx="2" fill="%s" font-size="8.5" font-weight="400">%%</tspan></text>' % (y, TEXT, SANS, 100.0 * share, MUTED)
+            '<tspan dx="2" fill="%s" font-size="10" font-weight="600">%%</tspan></text>' % (y, TEXT, SANS, 100.0 * share, MUTED)
         )
     return svg(w, h, "\n".join(parts), "Most used languages")
 
@@ -619,7 +627,7 @@ def activity_card(user, weeks):
         "@media (prefers-reduced-motion:reduce){.fly{display:none}.day,.lock,.live{animation:none}}"
         "</style>" % (w - 2, h - 2, cycle, start, flight * 100, end, cycle),
         frame(w, h, "Activity"),
-        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="10.5" letter-spacing="1.2" text-anchor="end">'
+        '<text x="%d" y="36" fill="%s" font-family="%s" font-size="11" font-weight="600" letter-spacing="0.9" text-anchor="end">'
         '<tspan class="live" fill="#fff" font-size="9">\u25cf</tspan>'
         '<tspan dx="7" fill="%s" font-size="13" font-weight="600" letter-spacing="0">%d</tspan>%s</text>'
         % (w - 24, MUTED, SANS, TEXT, total, title[len(str(total)):]),
@@ -638,9 +646,9 @@ def activity_card(user, weeks):
             if wi < len(weeks) - 2:
                 labels.append((wi, last_month))
     for wi, month in labels:
-        parts.append(caption(left + wi * step, top - 16, datetime.date(2000, int(month), 1).strftime("%b"), 9))
+        parts.append(caption(left + wi * step, top - 16, datetime.date(2000, int(month), 1).strftime("%b"), 10.5))
     for wd, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
-        parts.append(caption(24, top + wd * step + 9, name, 9))
+        parts.append(caption(24, top + wd * step + 9, name, 10.5))
     for y, way in ((top - 6, -1), (bottom + 3, 1)):
         fine = " ".join("M%.1f %d v%d" % (left + wi * step + 5.5, y, 3 * way) for wi in range(len(weeks)) if wi not in starts)
         strong = " ".join("M%.1f %d v%d" % (left + wi * step + 5.5, y, 6 * way) for wi in starts)
@@ -694,17 +702,17 @@ def activity_card(user, weeks):
                 on.append(block)
             elif k == 0:
                 off.append(block)
-    parts.append(caption(24, base, "Wk", 9))
+    parts.append(caption(24, base, "Wk", 10.5))
     parts.append('<path d="%s" fill="#262626"/>' % " ".join(off))
     parts.append('<path d="%s" fill="#d9d9d9"/>' % " ".join(on))
 
     ly = base + 16
     lx = right - 5 * step - 40
-    parts.append(caption(lx - 36, ly + 9, "Less", 9))
+    parts.append(caption(lx - 36, ly + 9, "Less", 10.5))
     parts.append('<rect x="%d" y="%d" width="3" height="3" fill="#2c2c2c"/>' % (lx + 4, ly + 4))
     for i, key in enumerate(list(LEVELS)[1:], 1):
         parts.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (lx + i * step, ly, cell, cell, LEVELS[key]))
-    parts.append(caption(lx + 5 * step + 6, ly + 9, "More", 9))
+    parts.append(caption(lx + 5 * step + 6, ly + 9, "More", 10.5))
 
     parts.append(
         '<g clip-path="url(#card)"><g class="fly"><g transform="translate(0 %d)">'
@@ -739,8 +747,8 @@ def stack_card():
         '<stop offset="1" stop-color="#fff" stop-opacity="0.04"/></linearGradient>'
         '<radialGradient id="aura"><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/>'
         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' % (cycle, cycle),
-        frame(w, h, "Utility belt", bat=False),
-        live_note(w, "TECH STACK", w - 100),
+        frame(w, h, "Tech stack", bat=False),
+        live_note(w, "%d TOOLS" % len(tools)),
         '<circle cx="%d" cy="%d" r="126" fill="url(#aura)"/>' % (cx, cy),
     ]
     # Power goes left, right, left, right down the belt.
@@ -770,8 +778,8 @@ def stack_card():
             '%s fill="#0c0c0c" stroke="#262626"/>'
             '%s class="lit" style="animation-delay:%.1fs" fill="url(#on)" stroke="#fff" stroke-opacity="0.75"/>'
             '<path d="%s" transform="translate(%d %.1f) scale(0.8)" fill="#fff"/>'
-            '<text x="%d" y="%.1f" fill="#ececec" font-family="%s" font-size="11" letter-spacing="1">%s</text>'
-            '<text x="%d" y="%.1f" fill="#a0a0a0" font-family="%s" font-size="9" letter-spacing="0.9" text-anchor="end">%s</text>'
+            '<text x="%d" y="%.1f" fill="#ececec" font-family="%s" font-size="12" font-weight="600" letter-spacing="0.8">%s</text>'
+            '<text x="%d" y="%.1f" fill="#b4b4b4" font-family="%s" font-size="10" font-weight="600" letter-spacing="0.6" text-anchor="end">%s</text>'
             % (box, box, beat * order + 0.6, tool["path"], x + 14, y + 8.4, x + 46, mid + 4, SANS, escape(tool["name"].upper()),
                x + tw - 14, mid + 3.2, SANS, escape(tool["kind"].upper()))
         )
