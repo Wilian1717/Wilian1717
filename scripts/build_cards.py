@@ -725,7 +725,6 @@ def activity_card(user, weeks):
 def stack_card():
     """The utility belt: a scanner core as the buckle, wired to every tool."""
     # Logo shapes come from Simple Icons (CC0) and are kept in stack.json.
-    # Blade has no logo of its own, so its {{ }} is drawn by hand.
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stack.json"), encoding="utf-8") as f:
         tools = json.load(f)
     w, tw, th, gap, top = 824, 236, 36, 8, 58
@@ -759,8 +758,6 @@ def stack_card():
         order = 2 * row + (side > 0)
         x = 24 if side < 0 else w - 24 - tw
         y = top + row * (th + gap)
-        if side > 0:  # an odd count leaves this column one short, so centre it
-            y += (2 * half - len(tools)) * (th + gap) // 2
         mid = y + th / 2.0
         inner = x + tw if side < 0 else x
         # The wire: off the ring, a short run, a diagonal, then into the tool.
