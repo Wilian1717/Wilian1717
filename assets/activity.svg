@@ -398,6 +398,7 @@
 <rect class="day" style="--c:#3a3a3a;animation-delay:5.82s" x="786" y="126" width="11" height="11" fill="#3a3a3a"/>
 <rect x="790" y="144" width="3" height="3" fill="#2c2c2c"/>
 <rect x="790" y="158" width="3" height="3" fill="#2c2c2c"/>
+<rect x="790" y="172" width="3" height="3" fill="#2c2c2c"/>
 <path class="lock" d="M768 169 v-5 h5 M782 164 h5 v5 M787 178 v5 h-5 M773 183 h-5 v-5" fill="none" stroke="#fff" stroke-width="1.3"/>
 <text x="24" y="258" fill="#b4b4b4" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.9">WK</text>
 <path d="M58 255 h11 v3 h-11 Z M72 255 h11 v3 h-11 Z M86 255 h11 v3 h-11 Z M100 255 h11 v3 h-11 Z M114 255 h11 v3 h-11 Z M128 255 h11 v3 h-11 Z M142 255 h11 v3 h-11 Z M156 255 h11 v3 h-11 Z M170 255 h11 v3 h-11 Z M184 255 h11 v3 h-11 Z M198 255 h11 v3 h-11 Z M212 255 h11 v3 h-11 Z M226 255 h11 v3 h-11 Z M254 255 h11 v3 h-11 Z M324 255 h11 v3 h-11 Z M338 255 h11 v3 h-11 Z M352 255 h11 v3 h-11 Z M380 255 h11 v3 h-11 Z M478 255 h11 v3 h-11 Z M492 255 h11 v3 h-11 Z M506 255 h11 v3 h-11 Z M548 255 h11 v3 h-11 Z M562 255 h11 v3 h-11 Z M576 255 h11 v3 h-11 Z M590 255 h11 v3 h-11 Z M604 255 h11 v3 h-11 Z M632 255 h11 v3 h-11 Z M646 255 h11 v3 h-11 Z M660 255 h11 v3 h-11 Z M674 255 h11 v3 h-11 Z M688 255 h11 v3 h-11 Z" fill="#262626"/>
